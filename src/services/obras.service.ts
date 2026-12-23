@@ -1,6 +1,6 @@
 "use client";
 import { createClient } from "@/lib/supabase/client";
-import type { Obra, Medicao } from "@/types/app.types";
+import type { Obra, Medicao, MotivoRetorno } from "@/types/app.types";
 
 const supabase = createClient();
 
@@ -88,6 +88,69 @@ export async function registrarLogObra(obraId: string, etapa: string): Promise<v
     .from("obra_log")
     .insert({ obra_id: obraId, etapa } as never);
   if (error) throw error;
+}
+
+// ─── Pausar / Encerrar / Reativar / Mudar de etapa (M02, migrations 063 e 064) ────
+// Toda a regra (permissão, datas, histórico) está nas funções do banco; aqui só chamamos.
+// As mensagens de erro do banco já vêm em português e são mostradas como estão.
+async function chamar<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+export async function getMotivos(contexto: MotivoRetorno["contexto"]): Promise<MotivoRetorno[]> {
+  const { data, error } = await supabase
+    .from("motivos_retorno")
+    .select("id, contexto, nome, ordem, ativo")
+    .eq("contexto", contexto)
+    .eq("ativo", true)
+    .order("ordem");
+  if (error) throw error;
+  return (data ?? []) as unknown as MotivoRetorno[];
+}
+
+export interface OpcoesMudarEtapa {
+  dataEntrega?: string | null;   // obrigatória ao mudar para Entregue (AAAA-MM-DD)
+  aconteceuEm?: string | null;   // opcional: a mudança aconteceu em outro dia
+  motivoId?: number | null;
+  obs?: string | null;
+}
+
+export async function mudarEtapaObra(obraId: string, etapa: string, op: OpcoesMudarEtapa = {}): Promise<void> {
+  await chamar("fn_mudar_etapa_obra", {
+    p_obra: obraId, p_etapa: etapa,
+    p_motivo: op.motivoId ?? null, p_obs: op.obs ?? null,
+    p_data_entrega: op.dataEntrega ?? null, p_aconteceu_em: op.aconteceuEm ?? null,
+  });
+}
+
+export async function pausarObra(obraId: string, a: { motivoId: number; detalhe?: string; previsao?: string | null; desde?: string | null }): Promise<void> {
+  await chamar("fn_pausar_obra", {
+    p_obra: obraId, p_motivo: a.motivoId, p_detalhe: a.detalhe ?? null,
+    p_previsao: a.previsao || null, p_desde: a.desde || null,
+  });
+}
+
+export async function retomarObra(obraId: string): Promise<void> {
+  await chamar("fn_retomar_obra", { p_obra: obraId });
+}
+
+export async function prorrogarPausa(obraId: string, novaPrevisao: string): Promise<void> {
+  await chamar("fn_prorrogar_pausa", { p_obra: obraId, p_nova_previsao: novaPrevisao });
+}
+
+export async function encerrarObra(obraId: string, a: { tipo: "desistiu" | "cancelado"; motivoId: number; detalhe?: string; lembrarMeses?: number | null; em?: string | null }): Promise<void> {
+  await chamar("fn_encerrar_obra", {
+    p_obra: obraId, p_tipo: a.tipo, p_motivo: a.motivoId, p_detalhe: a.detalhe ?? null,
+    p_lembrar_meses: a.lembrarMeses ?? null, p_em: a.em || null,
+  });
+}
+
+// Abre um processo novo (lead em Simulação) para o mesmo cliente; devolve o id do lead.
+export async function reativarObra(obraId: string): Promise<string> {
+  const r = await chamar<{ lead_id: string }>("fn_reativar_obra", { p_obra: obraId });
+  return r.lead_id;
 }
 
 // Histórico do Cliente (Sprint 13.1) — todas as obras já vinculadas a esse

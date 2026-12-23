@@ -13,11 +13,20 @@ interface Props {
 export default function AbaObras({ obras, busca, onEdit }: Props) {
   const [etapaFiltro, setEtapaFiltro] = useState<string>("todas");
 
+  // Encerradas só aparecem no filtro "Encerradas"; nas demais e nas contagens ficam de fora.
+  const ativas    = useMemo(() => obras.filter((o) => !o.encerrada), [obras]);
+  const pausadas  = useMemo(() => ativas.filter((o) => o.pausada), [ativas]);
+  const encerradas = useMemo(() => obras.filter((o) => o.encerrada), [obras]);
+
   const filtradas = useMemo(() => {
     return obras.filter((o) => {
       const matchBusca = (o.cliente ?? "").toLowerCase().includes(busca.toLowerCase()) ||
         (o.cidade ?? "").toLowerCase().includes(busca.toLowerCase());
-      const matchEtapa = etapaFiltro === "todas" || o.etapa === etapaFiltro;
+      let matchEtapa: boolean;
+      if (etapaFiltro === "encerradas") matchEtapa = !!o.encerrada;
+      else if (etapaFiltro === "pausadas") matchEtapa = !o.encerrada && !!o.pausada;
+      else if (etapaFiltro === "todas") matchEtapa = !o.encerrada;
+      else matchEtapa = !o.encerrada && o.etapa === etapaFiltro;
       return matchBusca && matchEtapa;
     });
   }, [obras, busca, etapaFiltro]);
@@ -31,10 +40,10 @@ export default function AbaObras({ obras, busca, onEdit }: Props) {
             etapaFiltro === "todas" ? "border-blue-500 bg-blue-50 text-blue-500" : "border-slate-200 text-slate-500 hover:border-slate-300"
           }`}
         >
-          Todas ({obras.length})
+          Todas ({ativas.length})
         </button>
         {ETAPAS_OBRA.map((e) => {
-          const c = obras.filter((o) => o.etapa === e.id).length;
+          const c = ativas.filter((o) => o.etapa === e.id).length;
           return (
             <button
               key={e.id}
@@ -47,6 +56,22 @@ export default function AbaObras({ obras, busca, onEdit }: Props) {
             </button>
           );
         })}
+        <button
+          onClick={() => setEtapaFiltro("pausadas")}
+          className={`border-[1.5px] rounded-lg px-3 py-1 text-xs font-bold cursor-pointer transition-colors ${
+            etapaFiltro === "pausadas" ? "border-amber-500 bg-amber-50 text-amber-600" : "border-slate-200 text-slate-500 hover:border-slate-300"
+          }`}
+        >
+          Pausadas ({pausadas.length})
+        </button>
+        <button
+          onClick={() => setEtapaFiltro("encerradas")}
+          className={`border-[1.5px] rounded-lg px-3 py-1 text-xs font-bold cursor-pointer transition-colors ${
+            etapaFiltro === "encerradas" ? "border-slate-500 bg-slate-100 text-slate-600" : "border-slate-200 text-slate-500 hover:border-slate-300"
+          }`}
+        >
+          Encerradas ({encerradas.length})
+        </button>
       </div>
       {filtradas.length === 0 ? (
         <div className="text-center py-16 text-slate-400">

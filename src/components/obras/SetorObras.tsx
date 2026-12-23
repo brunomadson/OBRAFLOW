@@ -13,7 +13,7 @@ import type { EtapaObra } from "@/types/app.types";
 type Aba = "dashboard" | "obras" | "medicoes";
 
 export default function SetorObras() {
-  const { obras, loading, salvar, avancarEtapa, excluir, salvarMedicao, removerMedicao } = useObras();
+  const { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao } = useObras();
   const { pode } = usePermissoes();
   const searchParams = useSearchParams();
   const obraParam = searchParams.get("obra");
@@ -95,10 +95,15 @@ export default function SetorObras() {
           obra={modalObra}
           onClose={() => setModalObraId(null)}
           onSave={async (data) => { await salvar(data); if (modalObraId === "nova") setModalObraId(null); }}
-          onAvancar={async (id: string, novaEtapa: EtapaObra) => {
+          onAvancar={async (id: string, novaEtapa: EtapaObra, op) => {
             const obraObj = obras.find((o) => o.id === id);
-            if (obraObj) await avancarEtapa(obraObj, novaEtapa);
+            return obraObj ? avancarEtapa(obraObj, novaEtapa, op) : false;
           }}
+          onPausar={pausar}
+          onRetomar={retomar}
+          onProrrogar={prorrogar}
+          onEncerrar={encerrar}
+          onReativar={reativar}
           onExcluir={async (id: string) => {
             const obraObj = obras.find((o) => o.id === id);
             return obraObj ? excluir(obraObj) : false;

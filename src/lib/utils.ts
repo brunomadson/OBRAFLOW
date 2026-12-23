@@ -62,6 +62,12 @@ export function fmtDate(date: Date | string | null | undefined): string {
   }
 }
 
+// Hoje no horário de Brasília, no formato AAAA-MM-DD (valor de <input type="date">).
+// Não usa toISOString(): ele devolve o dia em UTC e, à noite, já seria o dia seguinte.
+export function hojeBR(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+}
+
 export function fmtDateTime(date: Date | string | null | undefined): string {
   if (!date) return "";
   try {

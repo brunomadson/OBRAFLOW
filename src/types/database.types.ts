@@ -1503,6 +1503,70 @@ export type Database = {
           },
         ];
       };
+      obra_etapa_historico: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          etapa: string;
+          entrou_em: string;
+          saiu_em: string | null;
+          direcao: string;
+          motivo_id: number | null;
+          observacao: string | null;
+          usuario_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          etapa: string;
+          entrou_em?: string;
+          saiu_em?: string | null;
+          direcao?: string;
+          motivo_id?: number | null;
+          observacao?: string | null;
+          usuario_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          obra_id?: string;
+          etapa?: string;
+          entrou_em?: string;
+          saiu_em?: string | null;
+          direcao?: string;
+          motivo_id?: number | null;
+          observacao?: string | null;
+          usuario_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "obra_etapa_historico_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_etapa_historico_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_etapa_historico_motivo_id_fkey";
+            columns: ["motivo_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       obra_log: {
         Row: {
           id: string;
@@ -1541,6 +1605,67 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      obra_pausas: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          inicio: string;
+          fim: string | null;
+          motivo_id: number | null;
+          detalhe: string | null;
+          previsao_retomada: string | null;
+          criado_por: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          inicio: string;
+          fim?: string | null;
+          motivo_id?: number | null;
+          detalhe?: string | null;
+          previsao_retomada?: string | null;
+          criado_por?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          obra_id?: string;
+          inicio?: string;
+          fim?: string | null;
+          motivo_id?: number | null;
+          detalhe?: string | null;
+          previsao_retomada?: string | null;
+          criado_por?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "obra_pausas_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_pausas_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_pausas_motivo_id_fkey";
+            columns: ["motivo_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
             referencedColumns: ["id"];
           },
         ];
@@ -1603,6 +1728,23 @@ export type Database = {
           composicao_custos: Json | null;
           cronograma_financeiro: Json | null;
           cliente_id: string | null;
+          pausada: boolean;
+          pausada_desde: string | null;
+          motivo_pausa_id: number | null;
+          detalhe_pausa: string | null;
+          previsao_retomada: string | null;
+          encerrada: boolean;
+          encerrada_em: string | null;
+          encerramento_tipo: string | null;
+          motivo_encerramento_id: number | null;
+          detalhe_encerramento: string | null;
+          lembrar_em: string | null;
+          etapa_guardada: string | null;
+          reativada_em: string | null;
+          reativado_lead_id: string | null;
+          valor_fgts: number;
+          data_entrega: string | null;
+          composicao_inconsistente: boolean | null;
         };
         Insert: {
           id?: string;
@@ -1661,6 +1803,23 @@ export type Database = {
           composicao_custos?: Json | null;
           cronograma_financeiro?: Json | null;
           cliente_id?: string | null;
+          pausada?: boolean;
+          pausada_desde?: string | null;
+          motivo_pausa_id?: number | null;
+          detalhe_pausa?: string | null;
+          previsao_retomada?: string | null;
+          encerrada?: boolean;
+          encerrada_em?: string | null;
+          encerramento_tipo?: string | null;
+          motivo_encerramento_id?: number | null;
+          detalhe_encerramento?: string | null;
+          lembrar_em?: string | null;
+          etapa_guardada?: string | null;
+          reativada_em?: string | null;
+          reativado_lead_id?: string | null;
+          valor_fgts?: number;
+          data_entrega?: string | null;
+          composicao_inconsistente?: boolean | null;
         };
         Update: {
           id?: string;
@@ -1719,6 +1878,23 @@ export type Database = {
           composicao_custos?: Json | null;
           cronograma_financeiro?: Json | null;
           cliente_id?: string | null;
+          pausada?: boolean;
+          pausada_desde?: string | null;
+          motivo_pausa_id?: number | null;
+          detalhe_pausa?: string | null;
+          previsao_retomada?: string | null;
+          encerrada?: boolean;
+          encerrada_em?: string | null;
+          encerramento_tipo?: string | null;
+          motivo_encerramento_id?: number | null;
+          detalhe_encerramento?: string | null;
+          lembrar_em?: string | null;
+          etapa_guardada?: string | null;
+          reativada_em?: string | null;
+          reativado_lead_id?: string | null;
+          valor_fgts?: number;
+          data_entrega?: string | null;
+          composicao_inconsistente?: boolean | null;
         };
         Relationships: [
           {
@@ -1754,6 +1930,27 @@ export type Database = {
             columns: ["cliente_id"];
             isOneToOne: false;
             referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_motivo_pausa_id_fkey";
+            columns: ["motivo_pausa_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_motivo_encerramento_id_fkey";
+            columns: ["motivo_encerramento_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_reativado_lead_id_fkey";
+            columns: ["reativado_lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
             referencedColumns: ["id"];
           },
         ];
@@ -2520,6 +2717,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_encerradas_por_motivo: {
+        Row: {
+          workspace_id: string | null;
+          tipo: string | null;
+          motivo: string | null;
+          obras: number | null;
+          valor_venda: number | null;
+        };
+        Relationships: [];
+      };
+      vw_etapas_stats: {
+        Row: {
+          workspace_id: string | null;
+          etapa: string | null;
+          nome: string | null;
+          ordem: number | null;
+          meta_dias: number | null;
+          obras_agora: number | null;
+          tempo_medio_dias: number | null;
+          voltaram: number | null;
+          acima_meta: number | null;
+        };
+        Relationships: [];
+      };
       vw_financeiro_pendencias: {
         Row: {
           workspace_id: string | null;
@@ -2563,11 +2784,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_obra_cadastro_incompleto: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          etapa: string | null;
+          faltando: (string)[] | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_status: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          etapa: string | null;
+          etapa_nome: string | null;
+          etapa_ordem: number | null;
+          pausada: boolean | null;
+          encerrada: boolean | null;
+          dias_na_etapa: number | null;
+          voltou_vezes: number | null;
+          meta_dias: number | null;
+          dias_atraso: number | null;
+          situacao: string | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_tempo_etapa: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          etapa: string | null;
+          passagens: number | null;
+          retornos: number | null;
+          dias: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
       fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
+      fn_data_para_instante: { Args: { p_data: string }; Returns: Json };
+      fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
+      fn_mudar_etapa_obra: { Args: { p_aconteceu_em?: string; p_data_entrega?: string; p_etapa: string; p_forcar?: boolean; p_motivo?: number; p_obra: string; p_obs?: string }; Returns: Json };
+      fn_pausar_obra: { Args: { p_desde?: string; p_detalhe?: string; p_motivo: number; p_obra: string; p_previsao?: string }; Returns: Json };
+      fn_prorrogar_pausa: { Args: { p_nova_previsao: string; p_obra: string }; Returns: Json };
+      fn_reativar_obra: { Args: { p_obra: string }; Returns: Json };
+      fn_registrar_historico_obra: { Args: { p_acao: string; p_etapa: string; p_obra: string }; Returns: Json };
+      fn_retomar_obra: { Args: { p_obra: string }; Returns: Json };
       fn_salvar_lancamento: { Args: { p_payload: Json }; Returns: Json };
       fn_sem_obra_e_custo_geral: { Args: { p_grupo: string }; Returns: Json };
       get_my_workspace_id: { Args: Record<PropertyKey, never>; Returns: string };

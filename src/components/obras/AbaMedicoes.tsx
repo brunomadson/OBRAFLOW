@@ -25,6 +25,7 @@ export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
 
   const todas = useMemo(() => {
     return obras
+      .filter((o) => !o.encerrada)
       .flatMap((o) => (o.medicoes ?? []).map((m) => ({ ...m, obra: o })))
       .sort((a, b) => ORDEM_STATUS.indexOf(a.status) - ORDEM_STATUS.indexOf(b.status));
   }, [obras]);

@@ -442,3 +442,16 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 **Observação:** consultas com a chave de serviço (scripts) ignoram a RLS e por isso as views incluem os 61 órfãos (ex.: `vw_contas_situacao` mostra 8 vencidos que são órfãos). Para usuários do app a RLS filtra e eles não aparecem.
 
 **Pendências que seguem em aberto:** rodar `supabase/tests/M05_testes.sql` no Supabase (cobre RLS e permissões, que o teste local não cobre); telas passarem a usar `fn_salvar_lancamento`/`fn_excluir_lancamento`; "Apagar obra" checar também `lancamento_obras`; CHECK de `status_pagamento`; `vw_financeiro_pendencias` ganhar "liberadas sem repasse" na M04; limpeza dos órfãos (com backup).
+
+
+### 7.10 Migration 063 (M02) aplicada e decisões sobre datas (23/12/2026)
+
+**063 aplicada e conferida:** `58 | 58 | 123 | 1 | 3 | 0 | 17 | 10 | 7 | 0 | 9` (bateu com o esperado). No banco real: histórico com 123 linhas em 58 obras, nenhuma linha aberta com anomalia, 4 obras Stand By convertidas (MARIA SIBELLE pausada em projeto; CLEMILTON e FERNANDA BRUNA desistiram, etapa guardada conformidade; ELLEN THAYNA desistiu, eng_caixa), motivo/detalhe/datas em branco. MARIA SIBELLE não tem linha em `obra_pausas` (foi convertida antes do gatilho existir): retomar funciona assim mesmo (teste T13).
+
+**Decisão sobre `data_entrega`:** o usuário preenche as datas reais, porque a garantia do pós-obra conta a partir delas. A 063 tinha derivado 10 datas do log; a 064 as zera (SQL à parte), e o gatilho **não grava mais a data do dia**. A tela pede a data ao entregar (padrão hoje, sem futuro, não antes da `data_inicio`); pausar/encerrar pedem "desde quando"; mudar de etapa tem o campo opcional "aconteceu em outro dia?". Detalhes na seção 5.31 da especificação.
+
+**Interface (seção 5.31):** o botão "Stand By" saiu; a ficha da obra tem "Pausar ou encerrar ▾", Retomar/Prorrogar e Reativar. Cartões ganharam selos Pausada / Desistiu / Cancelado; a lista de obras ganhou os filtros "Pausadas" e "Encerradas"; encerradas ficam fora das contagens, do dashboard, das medições e dos alertas; pausadas não geram alerta de prazo nem contam como atrasadas.
+
+**Fora desta entrega:** seletores de obra no Financeiro ainda listam encerradas; botão "Voltar para…" (retorno com motivo) não implementado; mover pasta no Drive (Drive desligado até o fim); pausar/encerrar/reativar **lead** (parte da M02 para leads).
+
+**Enquanto a interface nova não for publicada:** o site no ar mostra as 3 obras desistentes como ativas nas etapas em que pararam, e o botão antigo "Stand By" cria uma pausa sem motivo (sem como retomar naquela tela). A equipe foi avisada para não usá-lo.

@@ -2,7 +2,7 @@
 import { memo } from "react";
 import Badge from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
-import { ETAPAS_OBRA, etapaAntesDoStandBy } from "@/constants/etapas";
+import { ETAPAS_OBRA } from "@/constants/etapas";
 import { fmtBRL, fmtDate } from "@/lib/utils";
 import type { Obra } from "@/types/app.types";
 
@@ -32,10 +32,10 @@ const COM_MURO_LABEL: Record<string, string> = {
 
 const CardObra = memo(function CardObra({ obra, onClick }: Props) {
   const etapa      = ETAPAS_OBRA.find((e) => e.id === obra.etapa);
-  const emStandBy  = obra.etapa === "stand_by";
-  // Em Stand By o progresso congela na etapa em que a obra parou.
-  const progresso  = ETAPA_PCT[emStandBy ? (etapaAntesDoStandBy(obra.log) ?? "") : obra.etapa] ?? 0;
-  const atrasada   = obra.prazo_conclusao && obra.etapa !== "entregue" && !emStandBy && new Date(obra.prazo_conclusao) < new Date();
+  // Pausada e encerrada ficam na etapa em que pararam (o progresso acompanha a etapa).
+  const progresso  = ETAPA_PCT[obra.etapa] ?? 0;
+  const atrasada   = obra.prazo_conclusao && obra.etapa !== "entregue" && !obra.pausada && !obra.encerrada && new Date(obra.prazo_conclusao) < new Date();
+  const corBorda   = obra.encerrada ? "#94A3B8" : obra.pausada ? "#D97706" : atrasada ? "#EF4444" : (etapa?.cor ?? "#94A3B8");
   const showDatas  = ETAPAS_POS_CONTRATO.has(obra.etapa);
 
   const medTotal = obra.medicoes?.length ?? 0;
@@ -44,17 +44,25 @@ const CardObra = memo(function CardObra({ obra, onClick }: Props) {
   return (
     <div
       onClick={() => onClick(obra)}
-      className={`card p-4 cursor-pointer border-l-[3px] hover:shadow-card-hover transition-shadow space-y-2.5`}
-      style={{ borderLeftColor: atrasada ? "#EF4444" : (etapa?.cor ?? "#94A3B8") }}
+      className={`card p-4 cursor-pointer border-l-[3px] hover:shadow-card-hover transition-shadow space-y-2.5 ${obra.encerrada ? "opacity-70" : ""}`}
+      style={{ borderLeftColor: corBorda }}
     >
       {/* Cabeçalho */}
       <div className="flex justify-between items-start">
         <div className="flex-1 min-w-0 pr-2">
           <p className="text-[13px] font-bold text-slate-900 leading-tight truncate">{obra.cliente}</p>
           <p className="text-[10px] text-slate-400 mt-0.5">📍 {obra.cidade ?? "—"}</p>
+          {obra.pausada && obra.previsao_retomada && (
+            <p className="text-[10px] text-amber-600 mt-0.5">Retomar em {fmtDate(obra.previsao_retomada)}</p>
+          )}
+          {obra.encerrada && obra.lembrar_em && (
+            <p className="text-[10px] text-slate-500 mt-0.5">Lembrar em {fmtDate(obra.lembrar_em)}</p>
+          )}
         </div>
         <div className="flex flex-col items-end gap-1 flex-shrink-0">
           {etapa && <Badge color={etapa.cor}>{etapa.label}</Badge>}
+          {obra.pausada && <Badge color="#D97706">Pausada</Badge>}
+          {obra.encerrada && <Badge color="#64748B">{obra.encerramento_tipo === "cancelado" ? "Cancelado" : "Desistiu"}</Badge>}
           {atrasada && <Badge color="#EF4444">Atrasada</Badge>}
         </div>
       </div>

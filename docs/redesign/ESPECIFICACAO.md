@@ -409,7 +409,7 @@ begin
   insert into obra_etapa_historico (obra_id, etapa_id, direcao, motivo_id, observacao)
        values (p_obra, p_etapa, v_dir, p_motivo, p_obs);
   update obras set etapa_id = p_etapa,
-         data_entrega = case when p_etapa = 7 then current_date else data_entrega end
+         data_entrega = case when p_etapa = 7 then p_data_entrega else data_entrega end  -- informada pelo usuário; nunca current_date (decisão de 23/12/2026, migration 064)
    where id = p_obra;
   return jsonb_build_object('ok',true,'direcao',v_dir);
 end $$;
@@ -2773,6 +2773,12 @@ PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, aba
 - Pausar nunca muda a etapa. Encerrar guarda a etapa em `etapa_guardada`.
 - Pausada não conta como atrasada nem entra em "acima da meta"; encerrada não entra em nenhuma contagem (obras ativas, funil, KPIs, alertas).
 - Toda ação grava no histórico (quem, quando, motivo).
+- **Datas são informadas pelo usuário, nunca inventadas** (decisão de 23/12/2026, migration 064):
+  - **Mudar para Entregue**: a tela pede **"Data da entrega"** (vem com hoje, pode escolher outro dia; não aceita data futura nem anterior à `data_inicio`). `fn_mudar_etapa_obra` recebe essa data (`p_data_entrega`); sem data, não muda para Entregue. A garantia do pós-obra conta a partir dela.
+  - **Pausar** e **Encerrar**: campo **"Desde quando"** (padrão hoje, editável, sem data futura) → `p_desde` / `p_em`.
+  - **Mudar de etapa**: campo opcional **"Aconteceu em outro dia?"** (sem data futura nem anterior à entrada na etapa atual); a data vira o `entrou_em` do histórico.
+  - Se alguma tela antiga gravar a etapa direto, `data_entrega` fica **em branco** e a obra entra na lista de pendências de cadastro; o gatilho não preenche nada sozinho.
+  - As 10 datas de entrega que a 063 tinha derivado do log foram **zeradas** para o usuário preencher as reais.
 - As 4 obras que hoje estão em "Stand By" são convertidas na M02 (MARIA SIBELLE pausada em projeto; CLEMILTON, ELLEN THAYNA e FERNANDA BRUNA como "desistiu", com a etapa guardada conformidade, eng_caixa e conformidade). **Motivo, detalhe e datas ficam em branco** para o usuário preencher no sistema.
 
 ```text

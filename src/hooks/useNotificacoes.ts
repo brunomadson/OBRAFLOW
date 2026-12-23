@@ -33,6 +33,8 @@ export function useNotificacoes(
 ): Notificacao[] {
   return useMemo(() => {
     const notifs: Notificacao[] = [];
+    // Encerradas (desistiu/cancelado) saem de todos os alertas; pausadas não geram alerta de prazo/etapa.
+    const obrasAtivas = obras.filter((o) => !o.encerrada);
     let idCounter = 0;
     const id = () => ++idCounter;
 
@@ -104,7 +106,7 @@ export function useNotificacoes(
     });
 
     // ─── Obras ────────────────────────────────────────────────────────────────
-    obras.forEach((obra) => {
+    obrasAtivas.forEach((obra) => {
       const obraNome = obra.cliente ?? obra.nome ?? "Obra";
       const lancamentosObra = lancamentos.filter((l) => l.obra_id === obra.id);
       const recebimentosObra = recebimentos.filter((r) => r.obra_id === obra.id);
@@ -346,7 +348,7 @@ export function useNotificacoes(
           });
       }
 
-      if (obra.previsao_termino && obra.etapa !== "entregue" && obra.etapa !== "stand_by") {
+      if (obra.previsao_termino && obra.etapa !== "entregue" && !obra.pausada) {
         const dias = diasUteisDecorridos(obra.previsao_termino) ?? 0;
         if (dias > 0) {
           notifs.push({
@@ -364,7 +366,7 @@ export function useNotificacoes(
       }
 
       // ── Obra perto da entrega ────────────────────────────────────────────────
-      if ((obra.progresso ?? 0) >= 95 && obra.etapa !== "entregue" && obra.etapa !== "stand_by") {
+      if ((obra.progresso ?? 0) >= 95 && obra.etapa !== "entregue" && !obra.pausada) {
         notifs.push({
           id: id(),
           tipo: "info",
@@ -679,7 +681,10 @@ export function useNotificacoes(
         }
       });
 
-    return notifs.sort((a, b) => {
+    const hrefsPausadas = new Set(obras.filter((o) => o.pausada).map((o) => `/obras?obra=${o.id}`));
+    return notifs
+      .filter((n) => !(n.setor === "obras" && n.href && hrefsPausadas.has(n.href)))
+      .sort((a, b) => {
       const ordem = { critico: 0, alerta: 1, info: 2 };
       return ordem[a.tipo] - ordem[b.tipo];
     });

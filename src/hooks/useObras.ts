@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { getObras, createObra, updateObra, deleteObra, registrarLogObra, upsertMedicao, deleteMedicao, ordenarPorNome } from "@/services/obras.service";
+import {
+  getObras, getObra, createObra, updateObra, deleteObra, registrarLogObra, upsertMedicao, deleteMedicao, ordenarPorNome,
+  mudarEtapaObra, pausarObra, retomarObra, prorrogarPausa, encerrarObra, reativarObra, type OpcoesMudarEtapa,
+} from "@/services/obras.service";
 import { registrarHistorico } from "@/services/historico.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { ETAPAS_OBRA } from "@/constants/etapas";
@@ -63,40 +66,60 @@ export function useObras() {
     }
   }, []);
 
-  const avancarEtapa = useCallback(async (obra: Obra, novaEtapa: EtapaObra): Promise<void> => {
+  // As funções do banco mexem em vários campos de uma vez (etapa, datas, histórico):
+  // depois de cada ação, relê a obra pronta do banco em vez de adivinhar o resultado.
+  const recarregarObra = useCallback(async (id: string) => {
+    const atualizada = await getObra(id);
+    if (atualizada) setObras((prev) => ordenarPorNome(prev.map((o) => (o.id === id ? atualizada : o))));
+  }, []);
+
+  const executar = useCallback(async (obraId: string, acao: () => Promise<void>, sucesso: string): Promise<boolean> => {
     try {
-      const etapaAnterior = obra.etapa;
-      // O gatilho "obras_log_etapa" no banco já registra o obra_log automaticamente
-      // ao mudar a coluna etapa (com o user_id correto via auth.uid()) — não duplicar aqui.
-      await updateObra(obra.id, { etapa: novaEtapa });
-      setObras((prev) =>
-        prev.map((o) =>
-          o.id === obra.id
-            ? { ...o, etapa: novaEtapa, log: [...(o.log ?? []), { id: "", obra_id: obra.id, etapa: novaEtapa, created_at: new Date().toISOString() }] }
-            : o
-        )
-      );
-      const acaoText = `moveu o cliente de "${labelEtapaObra(etapaAnterior)}" para "${labelEtapaObra(novaEtapa)}".`;
-      await registrarHistorico({
-        obra_id: obra.id, lead_id: obra.lead_id, servico_id: null,
-        tipo: "obras", acao: acaoText,
-        usuario_nome: nomeUsuario, usuario_id: null, setor: "obras", etapa: novaEtapa,
-      }).catch(() => {});
-      // Stand By é pausa, não mudança de fase — a pasta do Drive fica onde está.
-      if (novaEtapa !== "stand_by" && etapaAnterior !== "stand_by") {
-        dispararMovimentoPastaObra(obra.id, etapaAnterior, novaEtapa);
-      }
-      toast.success(
-        novaEtapa === "stand_by"
-          ? "Obra colocada em Stand By"
-          : etapaAnterior === "stand_by"
-            ? `Obra retomada em ${labelEtapaObra(novaEtapa)}`
-            : `Obra avançada para ${labelEtapaObra(novaEtapa)}`
-      );
-    } catch {
-      toast.error("Erro ao alterar etapa");
+      await acao();
+      await recarregarObra(obraId);
+      toast.success(sucesso);
+      return true;
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível concluir a ação");
+      return false;
     }
-  }, [nomeUsuario]);
+  }, [recarregarObra]);
+
+  // Mudar de etapa. Ao mudar para Entregue a data da entrega é obrigatória (op.dataEntrega);
+  // op.aconteceuEm é opcional (a mudança aconteceu em outro dia). O histórico é gravado pelo banco.
+  const avancarEtapa = useCallback(async (obra: Obra, novaEtapa: EtapaObra, op: OpcoesMudarEtapa = {}): Promise<boolean> => {
+    const etapaAnterior = obra.etapa;
+    const ok = await executar(
+      obra.id,
+      () => mudarEtapaObra(obra.id, novaEtapa, op),
+      `Obra movida para ${labelEtapaObra(novaEtapa)}`
+    );
+    if (ok) dispararMovimentoPastaObra(obra.id, etapaAnterior, novaEtapa);
+    return ok;
+  }, [executar]);
+
+  const pausar = useCallback((obra: Obra, a: Parameters<typeof pausarObra>[1]) =>
+    executar(obra.id, () => pausarObra(obra.id, a), "Obra pausada"), [executar]);
+
+  const retomar = useCallback((obra: Obra) =>
+    executar(obra.id, () => retomarObra(obra.id), "Obra retomada"), [executar]);
+
+  const prorrogar = useCallback((obra: Obra, novaPrevisao: string) =>
+    executar(obra.id, () => prorrogarPausa(obra.id, novaPrevisao), "Pausa prorrogada"), [executar]);
+
+  const encerrar = useCallback((obra: Obra, a: Parameters<typeof encerrarObra>[1]) =>
+    executar(obra.id, () => encerrarObra(obra.id, a), a.tipo === "desistiu" ? "Registrado: o cliente desistiu" : "Obra cancelada"), [executar]);
+
+  // Abre um lead novo em Simulação para o mesmo cliente. Devolve o id do lead (ou null se falhou).
+  const reativar = useCallback(async (obra: Obra): Promise<string | null> => {
+    let leadId: string | null = null;
+    const ok = await executar(
+      obra.id,
+      async () => { leadId = await reativarObra(obra.id); },
+      "Cliente reativado: novo lead aberto em Simulação (veja no Comercial)"
+    );
+    return ok ? leadId : null;
+  }, [executar]);
 
   const excluir = useCallback(async (obra: Obra): Promise<boolean> => {
     try {
@@ -190,5 +213,5 @@ export function useObras() {
     }
   }, [obras, nomeUsuario]);
 
-  return { obras, loading, salvar, avancarEtapa, excluir, salvarMedicao, removerMedicao, reload: load };
+  return { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao, reload: load };
 }

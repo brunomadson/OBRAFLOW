@@ -59,7 +59,7 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - Obras são ordenadas por nome, A→Z, via `ordenarPorNome` (já aplicado em
   `getObras`).
 - Etapas de obra, lead e serviço ficam em `src/constants/etapas.ts`. A etapa da obra
-  é texto livre no banco, sem constraint. "Stand By" hoje é uma etapa fora do fluxo de avanço, mas será substituído por Pausar/Encerrar/Reativar (M02, imagem 5.31).
+  é texto livre no banco, sem constraint. "Stand By" deixou de ser etapa: foi substituído por Pausar/Encerrar/Reativar (M02, 5.31), com colunas `pausada` e `encerrada` na obra. Datas (entrega, "desde quando") são informadas pelo usuário; nada grava a data do dia sozinho.
 - Dados passam por `services/` (acesso ao Supabase) e `hooks/` (estado). Componentes
   não chamam o Supabase direto.
 - Reaproveite os componentes de `src/components/ui/` (Button, Modal, Badge,

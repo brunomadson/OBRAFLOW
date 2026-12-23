@@ -347,8 +347,7 @@ export type EtapaObra =
   | "conformidade"
   | "contrato"
   | "execucao"
-  | "entregue"
-  | "stand_by";
+  | "entregue";
 
 export type StatusItem = "pendente" | "concluido" | "nao_necessario";
 export type StatusMedicao = "a_solicitar" | "solicitada" | "laudo_emitido" | "paga";
@@ -443,6 +442,15 @@ export interface Medicao {
   updated_at: string;
 }
 
+// Motivos configuráveis (pausa, encerramento, retorno de etapa...) — tabela motivos_retorno (M01)
+export interface MotivoRetorno {
+  id: number;
+  contexto: "obra" | "lead" | "medicao" | "pausa" | "encerramento";
+  nome: string;
+  ordem: number;
+  ativo: boolean;
+}
+
 export interface Obra {
   id: string;
   lead_id: string | null;
@@ -493,6 +501,24 @@ export interface Obra {
   pls: string | null;
   obs: string | null;
   workspace_id?: string | null;
+  // Pausar / Encerrar / Reativar (M02, migration 063)
+  pausada: boolean;
+  pausada_desde: string | null;
+  motivo_pausa_id: number | null;
+  detalhe_pausa: string | null;
+  previsao_retomada: string | null;
+  encerrada: boolean;
+  encerrada_em: string | null;
+  encerramento_tipo: "desistiu" | "cancelado" | null;
+  motivo_encerramento_id: number | null;
+  detalhe_encerramento: string | null;
+  lembrar_em: string | null;
+  etapa_guardada: EtapaObra | null;
+  reativada_em: string | null;
+  reativado_lead_id: string | null;
+  valor_fgts: number;
+  data_entrega: string | null;
+  composicao_inconsistente?: boolean | null;
   projeto: ProjetoObra;
   licencas: LicencasObra;
   eng_caixa: EngCaixaObra;

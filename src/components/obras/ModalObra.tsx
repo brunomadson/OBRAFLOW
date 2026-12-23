@@ -12,17 +12,19 @@ import { registrarHistorico } from "@/services/historico.service";
 import { useAuth } from "@/contexts/AuthContext";
 import ModalMedicao from "./ModalMedicao";
 import { usePermissoes } from "@/hooks/usePermissoes";
-import { ETAPAS_OBRA, FLUXO_OBRA, etapaAntesDoStandBy } from "@/constants/etapas";
+import { ETAPAS_OBRA, FLUXO_OBRA } from "@/constants/etapas";
 import { CIDADES, ENGENHEIROS, MODALIDADES, ORIGENS, ORIGENS_RECURSO, TIPOS_RENDA } from "@/constants/dominios";
-import { fmtBRL, fmtDate, maskCPF, maskPhone, validarCPF } from "@/lib/utils";
+import { fmtBRL, fmtDate, hojeBR, maskCPF, maskPhone, validarCPF } from "@/lib/utils";
 import { getCorrespondentes, createCorrespondente, deleteCorrespondente } from "@/services/correspondentes.service";
 import { getCorretores, createCorretor, deleteCorretor } from "@/services/corretores.service";
+import { getMotivos, type OpcoesMudarEtapa } from "@/services/obras.service";
+import { ModalPausar, ModalEncerrar, ModalMudarEtapa, ModalReativar } from "./ModalAcoesObra";
 import { buscarClientePorCpfCnpj, getCliente, updateCliente } from "@/services/clientes.service";
 import ModalCliente from "@/components/clientes/ModalCliente";
 import { calcularCronogramaMensal } from "@/lib/cronogramaFinanceiro";
 import AvisoComposicaoVenda from "@/components/shared/AvisoComposicaoVenda";
 import type {
-  Obra, Medicao, EtapaObra, EngCaixaObra, ConformidadeObra, StatusItem, Correspondente, Corretor,
+  Obra, Medicao, EtapaObra, MotivoRetorno, EngCaixaObra, ConformidadeObra, StatusItem, Correspondente, Corretor,
   ItemComposicaoCusto, EtapaCronogramaMensal, Cliente,
 } from "@/types/app.types";
 import toast from "react-hot-toast";
@@ -476,7 +478,7 @@ function EngCaixaSection({
 }: {
   obra: Obra;
   onSave: (data: Partial<Obra>) => Promise<void>;
-  onAvancar: (id: string, novaEtapa: EtapaObra) => Promise<void>;
+  onAvancar: (id: string, novaEtapa: EtapaObra) => Promise<boolean>;
   onClose: () => void;
 }) {
   const { profile } = useAuth();
@@ -511,8 +513,7 @@ function EngCaixaSection({
       }).catch(() => {});
       if (isLaudo && next === "concluido") {
         toast.success("Laudo emitido! Avançando para Conformidade...");
-        await onAvancar(obra.id, "conformidade");
-        onClose();
+        if (await onAvancar(obra.id, "conformidade")) onClose();
       }
     } catch {
       setEng(eng); // reverte em caso de erro
@@ -680,7 +681,7 @@ function ConformidadeSection({
 }
 
 const EMPTY_OBRA: Partial<Obra> = {
-  cliente: "", cpf: "", telefone: "", cidade: "", modalidade: MODALIDADES[0],
+  cliente: "", cpf: "", telefone: "", cidade: "", modalidade: MODALIDADES[0], etapa: "projeto",
   engenheiro: ENGENHEIROS[0] ?? "", renda_bruta: 0, valor_caixa: 0, valor_venda: 0, valor_subsidio: 0,
 };
 
@@ -697,13 +698,18 @@ interface Props {
   obra: Obra | null;
   onClose: () => void;
   onSave: (data: Partial<Obra>) => Promise<void>;
-  onAvancar: (id: string, novaEtapa: EtapaObra) => Promise<void>;
+  onAvancar: (id: string, novaEtapa: EtapaObra, op?: OpcoesMudarEtapa) => Promise<boolean>;
+  onPausar: (obra: Obra, a: { motivoId: number; detalhe?: string; previsao?: string | null; desde?: string | null }) => Promise<boolean>;
+  onRetomar: (obra: Obra) => Promise<boolean>;
+  onProrrogar: (obra: Obra, novaPrevisao: string) => Promise<boolean>;
+  onEncerrar: (obra: Obra, a: { tipo: "desistiu" | "cancelado"; motivoId: number; detalhe?: string; lembrarMeses?: number | null; em?: string | null }) => Promise<boolean>;
+  onReativar: (obra: Obra) => Promise<string | null>;
   onExcluir: (id: string) => Promise<boolean>;
   onSalvarMedicao: (obraId: string, data: Partial<Medicao>) => Promise<void>;
   onRemoverMedicao: (obraId: string, medicaoId: string) => Promise<void>;
 }
 
-export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir, onSalvarMedicao, onRemoverMedicao }: Props) {
+export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, onRetomar, onProrrogar, onEncerrar, onReativar, onExcluir, onSalvarMedicao, onRemoverMedicao }: Props) {
   const { pode } = usePermissoes();
   const isNovo   = !obra;
   const [tab, setTab]     = useState<Tab>(isNovo ? "editar" : "perfil");
@@ -719,6 +725,17 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
 
   useEffect(() => { getCorrespondentes().then(setCorrespondentes).catch(() => {}); }, []);
   useEffect(() => { getCorretores().then(setCorretores).catch(() => {}); }, []);
+
+  // Pausar / Encerrar / Reativar / Mudar de etapa (seção 5.31)
+  const [acao, setAcao] = useState<null | "pausar" | "encerrar" | "reativar" | "etapa" | "prorrogar">(null);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [novaPrevisao, setNovaPrevisao] = useState("");
+  const [motivosPausa, setMotivosPausa] = useState<MotivoRetorno[]>([]);
+  const [motivosEnc, setMotivosEnc] = useState<MotivoRetorno[]>([]);
+  useEffect(() => {
+    getMotivos("pausa").then(setMotivosPausa).catch(() => {});
+    getMotivos("encerramento").then(setMotivosEnc).catch(() => {});
+  }, []);
 
   const etapaAtual = ETAPAS_OBRA.find((e) => e.id === form.etapa);
   const prox       = FLUXO_OBRA.indexOf(form.etapa ?? "contrato");
@@ -769,34 +786,8 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
     finally { setSaving(false); }
   }, [form, isNovo, onSave, onClose]);
 
-  const handleAvancar = useCallback(async () => {
-    if (!obra?.id || !proximaEtapa) return;
-    setSaving(true);
-    try { await onAvancar(obra.id, proximaEtapa.id as EtapaObra); toast.success(`Avançado para ${proximaEtapa.label}!`); onClose(); }
-    finally { setSaving(false); }
-  }, [obra, proximaEtapa, onAvancar, onClose]);
-
-  const emStandBy = obra?.etapa === "stand_by";
-  const etapaRetomada = emStandBy
-    ? ETAPAS_OBRA.find((e) => e.id === etapaAntesDoStandBy(obra?.log))
-    : null;
-
-  const handleStandBy = useCallback(async () => {
-    if (!obra?.id) return;
-    if (!window.confirm(`Colocar "${obra.cliente}" em Stand By? A obra fica pausada e pode ser retomada depois.`)) return;
-    setSaving(true);
-    try { await onAvancar(obra.id, "stand_by"); onClose(); }
-    finally { setSaving(false); }
-  }, [obra, onAvancar, onClose]);
-
-  const handleRetomar = useCallback(async () => {
-    if (!obra?.id) return;
-    const destino = etapaAntesDoStandBy(obra.log);
-    if (!destino) { toast.error("Não encontrei a etapa anterior ao Stand By."); return; }
-    setSaving(true);
-    try { await onAvancar(obra.id, destino as EtapaObra); onClose(); }
-    finally { setSaving(false); }
-  }, [obra, onAvancar, onClose]);
+  const nomeMotivo = (lista: MotivoRetorno[], id: number | null | undefined) =>
+    lista.find((m) => m.id === id)?.nome ?? null;
 
   const handleExcluir = useCallback(async () => {
     if (!obra?.id) return;
@@ -821,7 +812,13 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
         <ModalHeader
           title={isNovo ? "Nova Obra" : form.cliente ?? "Obra"}
           onClose={onClose}
-          subtitle={etapaAtual ? <Badge color={etapaAtual.cor}>{etapaAtual.label}</Badge> : undefined}
+          subtitle={
+            <span className="flex items-center gap-1.5">
+              {etapaAtual && <Badge color={etapaAtual.cor}>{etapaAtual.label}</Badge>}
+              {obra?.pausada && <Badge color="#D97706">Pausada</Badge>}
+              {obra?.encerrada && <Badge color="#64748B">{obra.encerramento_tipo === "cancelado" ? "Cancelado" : "Desistiu"}</Badge>}
+            </span>
+          }
         />
         {/* Timeline sempre visível — acima das abas */}
         {!isNovo && obra && (
@@ -863,6 +860,28 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
                   obra={obra}
                   onSave={async (updates) => { await onSave({ id: obra.id, ...updates }); }}
                 />
+              )}
+
+              {/* Pausada / Encerrada */}
+              {obra.pausada && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-[12px] text-amber-900 space-y-0.5">
+                  <p className="font-bold">Obra pausada{obra.pausada_desde ? ` desde ${fmtDate(obra.pausada_desde)}` : ""} — fica na etapa {etapaAtual?.label ?? obra.etapa}</p>
+                  <p>Motivo: {nomeMotivo(motivosPausa, obra.motivo_pausa_id) ?? <em>não informado</em>}
+                    {obra.previsao_retomada ? ` · retomar em ${fmtDate(obra.previsao_retomada)}` : ""}</p>
+                  {obra.detalhe_pausa && <p>{obra.detalhe_pausa}</p>}
+                </div>
+              )}
+              {obra.encerrada && (
+                <div className="bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-[12px] text-slate-700 space-y-0.5">
+                  <p className="font-bold">
+                    {obra.encerramento_tipo === "cancelado" ? "Cancelado (definitivo)" : "Cliente desistiu"}
+                    {obra.encerrada_em ? ` em ${fmtDate(obra.encerrada_em)}` : ""} — parou em {ETAPAS_OBRA.find((e) => e.id === obra.etapa_guardada)?.label ?? obra.etapa_guardada ?? "—"}
+                  </p>
+                  <p>Motivo: {nomeMotivo(motivosEnc, obra.motivo_encerramento_id) ?? <em>não informado</em>}
+                    {obra.lembrar_em ? ` · lembrar em ${fmtDate(obra.lembrar_em)}` : ""}</p>
+                  {obra.detalhe_encerramento && <p>{obra.detalhe_encerramento}</p>}
+                  {obra.reativado_lead_id && <p className="font-semibold text-emerald-700">Reativado em {fmtDate(obra.reativada_em)} — novo lead aberto no Comercial.</p>}
+                </div>
               )}
 
               {/* Valores — Caixa / Venda / Terreno / Tamanho / Muro */}
@@ -1310,6 +1329,15 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Execução</p>
                 <div className="grid grid-cols-2 gap-3.5">
+                  {isNovo && (
+                    <div>
+                      <label className="field-label">Etapa inicial</label>
+                      <select value={form.etapa ?? "projeto"} onChange={(e) => set("etapa", e.target.value)} className="input-base">
+                        {ETAPAS_OBRA.filter((e) => e.id !== "entregue").map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+                      </select>
+                      <p className="text-[10px] text-slate-400 mt-1">Obra nova começa em Projeto. Só mude se o cliente já estiver em outra etapa.</p>
+                    </div>
+                  )}
                   <div>
                     <label className="field-label">Engenheiro</label>
                     <select value={form.engenheiro ?? ""} onChange={(e) => set("engenheiro", e.target.value)} className="input-base">
@@ -1357,24 +1385,83 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onExcluir,
                 {isNovo ? "Criar Obra" : "Salvar"}
               </Button>
             )}
-            {!isNovo && tab === "perfil" && emStandBy && (
-              <Button variant="success" onClick={handleRetomar} loading={saving} size="sm">
-                ▶ Retomar{etapaRetomada ? ` em ${etapaRetomada.label}` : ""}
-              </Button>
+            {!isNovo && tab === "perfil" && obra && obra.encerrada && !obra.reativado_lead_id && (
+              <Button variant="success" onClick={() => setAcao("reativar")} size="sm">↻ Reativar</Button>
             )}
-            {!isNovo && tab === "perfil" && !emStandBy && obra?.etapa !== "entregue" && (
-              <Button variant="secondary" onClick={handleStandBy} loading={saving} size="sm">
-                ⏸ Stand By
-              </Button>
+            {!isNovo && tab === "perfil" && obra && obra.pausada && (
+              <>
+                <Button variant="secondary" onClick={() => { setNovaPrevisao(""); setAcao("prorrogar"); }} size="sm">Prorrogar</Button>
+                <Button variant="success" onClick={async () => { setSaving(true); try { if (await onRetomar(obra)) onClose(); } finally { setSaving(false); } }} loading={saving} size="sm">▶ Retomar</Button>
+              </>
             )}
-            {podeAvancar && tab === "perfil" && proximaEtapa && (
-              <Button variant="success" onClick={handleAvancar} loading={saving} size="sm">
+            {!isNovo && tab === "perfil" && obra && !obra.encerrada && obra.etapa !== "entregue" && (
+              <div className="relative">
+                <Button variant="secondary" size="sm" onClick={() => setMenuAberto((v) => !v)}>
+                  {obra.pausada ? "Encerrar" : "Pausar ou encerrar ▾"}
+                </Button>
+                {menuAberto && (
+                  <div className="absolute bottom-full right-0 mb-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-lg z-10 overflow-hidden">
+                    {!obra.pausada && (
+                      <button type="button" onClick={() => { setMenuAberto(false); setAcao("pausar"); }}
+                        className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-100">
+                        <p className="text-[13px] font-bold text-amber-700">Pausar</p>
+                        <p className="text-[11px] text-slate-500">O cliente vai continuar. Fica na mesma etapa.</p>
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { setMenuAberto(false); setAcao("encerrar"); }}
+                      className="w-full text-left px-4 py-3 hover:bg-slate-50">
+                      <p className="text-[13px] font-bold text-red-600">Encerrar (desistiu ou cancelou)</p>
+                      <p className="text-[11px] text-slate-500">Sai do funil. Pode ser reativado depois.</p>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {podeAvancar && tab === "perfil" && proximaEtapa && obra && !obra.encerrada && (
+              <Button variant="success" onClick={() => setAcao("etapa")} size="sm">
                 → {proximaEtapa.label}
               </Button>
             )}
           </div>
         </div>
       </Modal>
+
+      {obra && acao === "pausar" && (
+        <ModalPausar obra={obra} motivos={motivosPausa} onClose={() => setAcao(null)} onConcluido={onClose}
+          onConfirmar={(a) => onPausar(obra, a)} />
+      )}
+      {obra && acao === "encerrar" && (
+        <ModalEncerrar obra={obra} motivos={motivosEnc} onClose={() => setAcao(null)} onConcluido={onClose}
+          onConfirmar={(a) => onEncerrar(obra, a)} />
+      )}
+      {obra && acao === "reativar" && (
+        <ModalReativar obra={obra} onClose={() => setAcao(null)} onConcluido={onClose}
+          onConfirmar={async () => (await onReativar(obra)) !== null} />
+      )}
+      {obra && acao === "etapa" && proximaEtapa && (
+        <ModalMudarEtapa obra={obra} destino={{ id: proximaEtapa.id, label: proximaEtapa.label }}
+          onClose={() => setAcao(null)} onConcluido={onClose}
+          onConfirmar={(op) => onAvancar(obra.id, proximaEtapa.id as EtapaObra, op)} />
+      )}
+      {obra && acao === "prorrogar" && (
+        <Modal onClose={() => setAcao(null)} size="sm" zIndex={1100}>
+          <ModalHeader title="Prorrogar a pausa" onClose={() => setAcao(null)} subtitle={<span className="text-[12px] text-slate-500">{obra.cliente}</span>} />
+          <div className="p-5 space-y-4">
+            <div>
+              <label className="field-label">Nova previsão para retomar</label>
+              <input type="date" value={novaPrevisao} min={hojeBR()} onChange={(e) => setNovaPrevisao(e.target.value)} className="input-base" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setAcao(null)}>Cancelar</Button>
+              <Button size="sm" loading={saving} onClick={async () => {
+                if (!novaPrevisao || novaPrevisao < hojeBR()) { toast.error("Informe uma data que não esteja no passado."); return; }
+                setSaving(true);
+                try { if (await onProrrogar(obra, novaPrevisao)) onClose(); } finally { setSaving(false); }
+              }}>Prorrogar</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {editMedicao !== null && obra && (
         <ModalMedicao

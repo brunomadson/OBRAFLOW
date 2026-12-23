@@ -43,3 +43,6 @@ yarn-error.log*
 
 # Dados exportados do Notion (contêm dados pessoais de clientes)
 import-data/
+
+# PDF da especificação do redesign (a fonte é o ESPECIFICACAO.md)
+docs/redesign/*.pdf

@@ -430,3 +430,15 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 - **As telas atuais** ainda oferecem a lista antiga de categorias (`constants/financeiro.ts`, com "INSS" e "Tarifas bancárias" em Impostos). Um lançamento novo gravado por elas com "INSS" cai em "Sem categoria" (pendência visível) até a tela de lançamentos ser refeita.
 - **Pendência de tela (Besser Engenharia):** as 2 parcelas do serviço aparecem como "(1/1)" por terem sido lançadas separadas. Não alterar agora. Quando a tela de lançamentos/financeiro do serviço for refeita, mostrar como ligar as duas no mesmo parcelamento (1/2 e 2/2).
 - **Capital na regra de custo geral (24/12/2026):** aporte, empréstimo e investidor nunca têm obra; lançamento sem obra do grupo antigo "Capital" vira custo geral (linha de rateio com obra nula), igual a Administrativo, Impostos, Marketing e Operacional. Efeito nos dados atuais: nenhum (0 lançamentos de Capital na Concretize).
+
+### 7.9 Migration 062 (M05) aplicada e conferida (24/12/2026)
+
+**Aplicada pelo Bruno após backup.** Na primeira tentativa a migration falhou ao confirmar a transação (erro de tipo no gatilho `trg_rateio_check`: o `CASE` misturava o `id` numérico de `lancamento_obras` com o `lancamento_id` uuid) e foi desfeita por inteiro; nada ficou aplicado pela metade. Corrigido e testado antes de rodar de novo num Postgres local (PGlite) carregado com os dados reais: migration duas vezes sem erro, conferência igual ao calculado à parte e 12 de 12 testes. Corrigido também um vazamento do aviso `obraflow.rateio_manual` dentro da mesma transação.
+
+**Resultado no Editor:** `CONCRETIZE ENGENHARIA | 31 | 240 | 0 | 7 | 215 | 13 | 17 | 239 | 0 | 61`.
+
+**Conferido por fora, no banco real:** 31 categorias com os grupos DRE decididos (inclui `movimentacao_financeira` para Aporte/Empréstimo/Investidor, "INSS" antiga removida); lançamentos por grupo DRE: custo_obra 209, despesa_operacional 8, despesa_administrativa 7, sem_categoria 7, receita_obra 3, impostos 2, despesa_comercial 2, receita_servico 2. Invariantes: 0 rateios com soma diferente do valor; 0 lançamentos de serviço com rateio; 0 pagos com `data_pagamento` diferente da data digitada; 0 pendentes com data de pagamento; 0 com competência diferente da data; coluna de texto `categoria` intacta (7 "Outros"). Views respondem (`vw_financeiro_pendencias`: 7 sem categoria R$ 6.106,73; 17 sem obra R$ 22.984,63). Chave anônima não lê nenhuma tabela/view nova nem executa as funções de gravação. Órfãos: 61 intactos, nenhum com rateio.
+
+**Observação:** consultas com a chave de serviço (scripts) ignoram a RLS e por isso as views incluem os 61 órfãos (ex.: `vw_contas_situacao` mostra 8 vencidos que são órfãos). Para usuários do app a RLS filtra e eles não aparecem.
+
+**Pendências que seguem em aberto:** rodar `supabase/tests/M05_testes.sql` no Supabase (cobre RLS e permissões, que o teste local não cobre); telas passarem a usar `fn_salvar_lancamento`/`fn_excluir_lancamento`; "Apagar obra" checar também `lancamento_obras`; CHECK de `status_pagamento`; `vw_financeiro_pendencias` ganhar "liberadas sem repasse" na M04; limpeza dos órfãos (com backup).

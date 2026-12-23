@@ -5,8 +5,9 @@
 //   node --env-file=.env.local gen-types.mjs
 //
 // O que reflete: tabelas, colunas, nulidade, valores padrão, chaves
-// estrangeiras e funções públicas. O que NÃO reflete: restrições CHECK
-// (viram string) e views — as uniões estreitas ficam em src/types/app.types.ts.
+// estrangeiras, views (nomes vw_*) e funções públicas. O que NÃO reflete:
+// restrições CHECK (viram string) — as uniões estreitas ficam em src/types/app.types.ts.
+// Nota: views vêm do esquema como "tabelas"; aqui toda vw_* é gerada em Views (só leitura).
 // Retorno das funções: a API não informa; manter o mapa RETORNO_FUNCOES abaixo
 // atualizado quando criar função pública nova (o padrão é Json).
 
@@ -21,6 +22,7 @@ if (!url || !key) {
 
 const RETORNO_FUNCOES = {
   cfg: "number | null",
+  hoje_br: "string",
   get_my_workspace_id: "string",
   get_workspace_access_status: "string",
   has_feature: "boolean",
@@ -62,7 +64,9 @@ L.push("// GERADO por gen-types.mjs a partir do esquema real do Supabase. Não e
 L.push("// Restrições CHECK (ex.: status) aparecem como string; as uniões estreitas ficam em app.types.ts.", "");
 L.push("export type Database = {", "  public: {", "    Tables: {");
 
-for (const name of Object.keys(spec.definitions).sort()) {
+const ehView = (n) => n.startsWith("vw_");
+
+for (const name of Object.keys(spec.definitions).filter((n) => !ehView(n)).sort()) {
   const d = spec.definitions[name];
   const req = new Set(d.required || []);
   const cols = Object.entries(d.properties);
@@ -85,7 +89,15 @@ for (const name of Object.keys(spec.definitions).sort()) {
   L.push("        ];", "      };");
 }
 
-L.push("    };", "    Views: { [_ in never]: never };", "    Functions: {");
+L.push("    };", "    Views: {");
+for (const name of Object.keys(spec.definitions).filter(ehView).sort()) {
+  const d = spec.definitions[name];
+  const req = new Set(d.required || []);
+  L.push(`      ${name}: {`, "        Row: {");
+  for (const [c, p] of Object.entries(d.properties)) L.push(`          ${c}: ${tsType(p)}${req.has(c) ? "" : " | null"};`);
+  L.push("        };", "        Relationships: [];", "      };");
+}
+L.push("    };", "    Functions: {");
 for (const p of Object.keys(spec.paths).filter((x) => x.startsWith("/rpc/")).sort()) {
   const fn = p.slice(5);
   const post = spec.paths[p].post || {};

@@ -108,6 +108,59 @@ export type Database = {
           },
         ];
       };
+      categorias: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          nome: string;
+          tipo: string;
+          grupo_dre: string;
+          grupo_legado: string | null;
+          cor: string | null;
+          pendente: boolean;
+          ativo: boolean;
+          ordem: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          nome: string;
+          tipo: string;
+          grupo_dre: string;
+          grupo_legado?: string | null;
+          cor?: string | null;
+          pendente?: boolean;
+          ativo?: boolean;
+          ordem?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          nome?: string;
+          tipo?: string;
+          grupo_dre?: string;
+          grupo_legado?: string | null;
+          cor?: string | null;
+          pendente?: boolean;
+          ativo?: boolean;
+          ordem?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "categorias_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       categorias_servico: {
         Row: {
           id: string;
@@ -909,6 +962,58 @@ export type Database = {
         Relationships: [
         ];
       };
+      lancamento_obras: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          lancamento_id: string;
+          obra_id: string | null;
+          percentual: number;
+          valor: number;
+          created_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          lancamento_id: string;
+          obra_id?: string | null;
+          percentual: number;
+          valor: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          lancamento_id?: string;
+          obra_id?: string | null;
+          percentual?: number;
+          valor?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lancamento_obras_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamento_obras_lancamento_id_fkey";
+            columns: ["lancamento_id"];
+            isOneToOne: false;
+            referencedRelation: "lancamentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamento_obras_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lancamentos: {
         Row: {
           id: string;
@@ -931,6 +1036,13 @@ export type Database = {
           workspace_id: string | null;
           conta_bancaria_id: string | null;
           servico_id: string | null;
+          categoria_id: number | null;
+          data_competencia: string | null;
+          data_pagamento: string | null;
+          rateio_modo: string;
+          origem: string;
+          origem_id: string | null;
+          parcelamento_id: string | null;
         };
         Insert: {
           id?: string;
@@ -953,6 +1065,13 @@ export type Database = {
           workspace_id?: string | null;
           conta_bancaria_id?: string | null;
           servico_id?: string | null;
+          categoria_id?: number | null;
+          data_competencia?: string | null;
+          data_pagamento?: string | null;
+          rateio_modo?: string;
+          origem?: string;
+          origem_id?: string | null;
+          parcelamento_id?: string | null;
         };
         Update: {
           id?: string;
@@ -975,6 +1094,13 @@ export type Database = {
           workspace_id?: string | null;
           conta_bancaria_id?: string | null;
           servico_id?: string | null;
+          categoria_id?: number | null;
+          data_competencia?: string | null;
+          data_pagamento?: string | null;
+          rateio_modo?: string;
+          origem?: string;
+          origem_id?: string | null;
+          parcelamento_id?: string | null;
         };
         Relationships: [
           {
@@ -1010,6 +1136,13 @@ export type Database = {
             columns: ["servico_id"];
             isOneToOne: false;
             referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamentos_categoria_id_fkey";
+            columns: ["categoria_id"];
+            isOneToOne: false;
+            referencedRelation: "categorias";
             referencedColumns: ["id"];
           },
         ];
@@ -2364,19 +2497,91 @@ export type Database = {
         ];
       };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      vw_contas_situacao: {
+        Row: {
+          lancamento_id: string | null;
+          workspace_id: string | null;
+          descricao: string | null;
+          valor: number | null;
+          data: string | null;
+          data_vencimento: string | null;
+          data_pagamento: string | null;
+          status: string | null;
+          categoria_id: number | null;
+          obra_id: string | null;
+          conta_bancaria_id: string | null;
+          forma_pagamento: string | null;
+          parcelamento_id: string | null;
+          parcela_num: number | null;
+          parcela_total: number | null;
+          situacao: string | null;
+          faixa_vencimento: string | null;
+        };
+        Relationships: [];
+      };
+      vw_financeiro_pendencias: {
+        Row: {
+          workspace_id: string | null;
+          sem_categoria_qtd: number | null;
+          sem_categoria_valor: number | null;
+          sem_obra_qtd: number | null;
+          sem_obra_valor: number | null;
+        };
+        Relationships: [];
+      };
+      vw_lancamento_obra: {
+        Row: {
+          workspace_id: string | null;
+          lancamento_id: string | null;
+          rateio_id: number | null;
+          obra_id: string | null;
+          tipo: string | null;
+          categoria_id: number | null;
+          status: string | null;
+          data: string | null;
+          data_pagamento: string | null;
+          data_competencia: string | null;
+          data_vencimento: string | null;
+          percentual: number | null;
+          valor: number | null;
+          valor_assinado: number | null;
+        };
+        Relationships: [];
+      };
+      vw_lancamentos_pendentes: {
+        Row: {
+          workspace_id: string | null;
+          lancamento_id: string | null;
+          tipo: string | null;
+          descricao: string | null;
+          valor: number | null;
+          data: string | null;
+          categoria_texto: string | null;
+          sem_categoria: boolean | null;
+          sem_obra: boolean | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
+      fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
+      fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
+      fn_salvar_lancamento: { Args: { p_payload: Json }; Returns: Json };
+      fn_sem_obra_e_custo_geral: { Args: { p_grupo: string }; Returns: Json };
       get_my_workspace_id: { Args: Record<PropertyKey, never>; Returns: string };
       get_workspace_access_status: { Args: Record<PropertyKey, never>; Returns: string };
       has_feature: { Args: { p_feature_codigo: string; p_workspace_id: string }; Returns: boolean };
       has_permission: { Args: { p_acao: string; p_setor: string }; Returns: boolean };
+      hoje_br: { Args: Record<PropertyKey, never>; Returns: string };
       is_saas_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_workspace_owner: { Args: { p_workspace_id: string }; Returns: boolean };
       pode_documento: { Args: { p_acao: string; p_lead_id: string; p_obra_id: string }; Returns: boolean };
       pode_documento_storage: { Args: { p_acao: string; p_id: string }; Returns: boolean };
       rls_auto_enable: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_cargos_padrao: { Args: { p_workspace_id: string }; Returns: undefined };
+      seed_categorias_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_configuracoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };

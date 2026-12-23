@@ -422,3 +422,10 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 **Proposta (precisa do seu OK, não faço sozinho):** apagar os órfãos de demonstração, com backup em arquivo antes. A M05 e as próximas migrations **ignoram** registros sem workspace, então não dependem dessa limpeza.
 
 **Regra de `data_pagamento` adotada na M05** (para lançamentos já pagos): se o lançamento tem `data_confirmacao` (foi marcado como pago pelo botão "Pagar"), vale o **dia da confirmação no horário de Brasília**; senão vale `data` (o que o usuário digitou). São 20 lançamentos da Concretize com confirmação, todos com dia diferente de `data`; a M05 deixa uma consulta de revisão desses 20.
+
+### 7.8 Decisões de 24/12/2026 antes de aplicar a 062
+
+- **`data_pagamento` dos já pagos = data digitada** (confirmado no app).
+- **Categorias (31 por workspace):** Tarifas bancárias passa para `despesa_administrativa`; Empréstimo, Aporte sócio e Investidor vão para o novo grupo `movimentacao_financeira` (no fluxo de caixa, fora da DRE); `INSS` vira "INSS de obra" (`custo_obra`) e "INSS folha" (`impostos`); novas "Manutenção escritório" (`despesa_administrativa`) e "Agência e filmmaker" (`despesa_comercial`). A M06 (`fn_dre`) precisa ignorar `movimentacao_financeira` e o fluxo de caixa precisa incluí-lo.
+- **As telas atuais** ainda oferecem a lista antiga de categorias (`constants/financeiro.ts`, com "INSS" e "Tarifas bancárias" em Impostos). Um lançamento novo gravado por elas com "INSS" cai em "Sem categoria" (pendência visível) até a tela de lançamentos ser refeita.
+- **Pendência de tela (Besser Engenharia):** as 2 parcelas do serviço aparecem como "(1/1)" por terem sido lançadas separadas. Não alterar agora. Quando a tela de lançamentos/financeiro do serviço for refeita, mostrar como ligar as duas no mesmo parcelamento (1/2 e 2/2).

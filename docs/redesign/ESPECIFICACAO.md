@@ -732,6 +732,10 @@ create table if not exists categorias (
 -- Custo obra: Material de construção, Mão de obra, Projetos e taxas técnicas
 -- Administrativo: Salário / Pró-labore, Contador / Contabilidade, Aluguel
 -- Operacional: Combustível · Comercial: Comissão corretor · Impostos: DAS / Simples Nacional
+-- Decisão de 24/12/2026: grupo_dre ganha também receita_servico, sem_categoria e movimentacao_financeira.
+--   movimentacao_financeira (Aporte sócio, Empréstimo, Investidor) entra no FLUXO DE CAIXA e fica FORA da DRE (fn_dre ignora).
+--   Tarifas bancárias = despesa_administrativa. INSS vira "INSS de obra" (custo_obra, com obra/rateio) e "INSS folha" (impostos).
+--   Novas: Manutenção escritório (despesa_administrativa) e Agência e filmmaker (despesa_comercial, com o marketing).
 
 alter table lancamentos
   add column if not exists categoria_id    int references categorias(id),

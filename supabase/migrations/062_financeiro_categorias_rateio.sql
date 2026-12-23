@@ -31,7 +31,9 @@
 --  * workspace_id + RLS em tudo; a "unidade" de Obras x Serviços é o servico_id
 --    que já existe (a spec oferece as duas formas).
 --  * grupo_dre aceita também 'receita_servico' (categoria "Pagamento de Cliente",
---    usada por Serviços) e 'sem_categoria' (a categoria pendente).
+--    usada por Serviços), 'sem_categoria' (a categoria pendente) e
+--    'movimentacao_financeira' (Aporte sócio, Empréstimo, Investidor): entra no
+--    FLUXO DE CAIXA, mas a DRE (fn_dre, M06) IGNORA esse grupo.
 --  * categorias tem 'grupo_legado' (rótulo antigo: "Custo Obra", "Marketing"...)
 --    para as telas atuais continuarem funcionando até serem refeitas.
 --  * origem_id é uuid (recebimentos.id é uuid; a spec dizia bigint).
@@ -66,7 +68,7 @@ create table if not exists public.categorias (
   grupo_dre    text not null check (grupo_dre in (
                  'receita_obra','receita_servico','custo_obra',
                  'despesa_administrativa','despesa_operacional','despesa_comercial',
-                 'impostos','nao_operacional','sem_categoria')),
+                 'impostos','nao_operacional','movimentacao_financeira','sem_categoria')),
   grupo_legado text,                    -- rótulo usado hoje em lancamentos.grupo
   cor          text,
   pendente     boolean not null default false,   -- true só para "Sem categoria"
@@ -119,30 +121,33 @@ begin
     (p_workspace_id, 'Material de construção',     'saida', 'custo_obra',             'Custo Obra',     '#3B82F6', false, 1),
     (p_workspace_id, 'Mão de obra',                'saida', 'custo_obra',             'Custo Obra',     '#3B82F6', false, 2),
     (p_workspace_id, 'Projetos e taxas técnicas',  'saida', 'custo_obra',             'Custo Obra',     '#3B82F6', false, 3),
-    (p_workspace_id, 'Salário / Pro-labore',       'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 4),
-    (p_workspace_id, 'Aluguel',                    'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 5),
-    (p_workspace_id, 'Contador / Contabilidade',   'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 6),
-    (p_workspace_id, 'Combustível',                'saida', 'despesa_operacional',    'Operacional',    '#06B6D4', false, 7),
-    (p_workspace_id, 'Cartório',                   'saida', 'despesa_operacional',    'Operacional',    '#06B6D4', false, 8),
-    (p_workspace_id, 'Comissão corretor',          'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 9),
-    (p_workspace_id, 'Bônus indicação',            'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 10),
-    (p_workspace_id, 'Comissão de Indicação',      'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 11),
-    (p_workspace_id, 'DAS / Simples Nacional',     'saida', 'impostos',               'Impostos',       '#EF4444', false, 12),
-    (p_workspace_id, 'ISS',                        'saida', 'impostos',               'Impostos',       '#EF4444', false, 13),
-    (p_workspace_id, 'Tarifas bancárias',          'saida', 'impostos',               'Impostos',       '#EF4444', false, 14),
-    (p_workspace_id, 'INSS',                       'saida', 'impostos',               'Impostos',       '#EF4444', false, 15),
-    (p_workspace_id, 'FGTS',                       'saida', 'impostos',               'Impostos',       '#EF4444', false, 16),
-    (p_workspace_id, 'Influenciador',              'saida', 'despesa_comercial',      'Marketing',      '#EC4899', false, 17),
-    (p_workspace_id, 'Tráfego pago',               'saida', 'despesa_comercial',      'Marketing',      '#EC4899', false, 18),
+    (p_workspace_id, 'INSS de obra',               'saida', 'custo_obra',             'Custo Obra',     '#3B82F6', false, 4),
+    (p_workspace_id, 'Salário / Pro-labore',       'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 5),
+    (p_workspace_id, 'Aluguel',                    'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 6),
+    (p_workspace_id, 'Contador / Contabilidade',   'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 7),
+    (p_workspace_id, 'Manutenção escritório',      'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 8),
+    (p_workspace_id, 'Tarifas bancárias',          'saida', 'despesa_administrativa', 'Administrativo', '#8B5CF6', false, 9),
+    (p_workspace_id, 'Combustível',                'saida', 'despesa_operacional',    'Operacional',    '#06B6D4', false, 10),
+    (p_workspace_id, 'Cartório',                   'saida', 'despesa_operacional',    'Operacional',    '#06B6D4', false, 11),
+    (p_workspace_id, 'Comissão corretor',          'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 12),
+    (p_workspace_id, 'Bônus indicação',            'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 13),
+    (p_workspace_id, 'Comissão de Indicação',      'saida', 'despesa_comercial',      'Comercial',      '#F59E0B', false, 14),
+    (p_workspace_id, 'DAS / Simples Nacional',     'saida', 'impostos',               'Impostos',       '#EF4444', false, 15),
+    (p_workspace_id, 'ISS',                        'saida', 'impostos',               'Impostos',       '#EF4444', false, 16),
+    (p_workspace_id, 'INSS folha',                 'saida', 'impostos',               'Impostos',       '#EF4444', false, 17),
+    (p_workspace_id, 'FGTS',                       'saida', 'impostos',               'Impostos',       '#EF4444', false, 18),
+    (p_workspace_id, 'Influenciador',              'saida', 'despesa_comercial',      'Marketing',      '#EC4899', false, 19),
+    (p_workspace_id, 'Tráfego pago',               'saida', 'despesa_comercial',      'Marketing',      '#EC4899', false, 20),
+    (p_workspace_id, 'Agência e filmmaker',        'saida', 'despesa_comercial',      'Marketing',      '#EC4899', false, 21),
     (p_workspace_id, 'Sem categoria',              'saida', 'sem_categoria',          null,             '#94A3B8', true,  99),
     -- entradas
     (p_workspace_id, 'Medição Caixa',              'entrada', 'receita_obra',         'Receita Obras',  '#10B981', false, 1),
     (p_workspace_id, 'Adiantamento cliente',       'entrada', 'receita_obra',         'Receita Obras',  '#10B981', false, 2),
     (p_workspace_id, 'Venda de lote',              'entrada', 'receita_obra',         'Receita Obras',  '#10B981', false, 3),
     (p_workspace_id, 'Receita diversa',            'entrada', 'nao_operacional',      'Receita Outras', '#34D399', false, 4),
-    (p_workspace_id, 'Aporte sócio',               'entrada', 'nao_operacional',      'Capital',        '#6366F1', false, 5),
-    (p_workspace_id, 'Empréstimo',                 'entrada', 'nao_operacional',      'Capital',        '#6366F1', false, 6),
-    (p_workspace_id, 'Investidor',                 'entrada', 'nao_operacional',      'Capital',        '#6366F1', false, 7),
+    (p_workspace_id, 'Aporte sócio',               'entrada', 'movimentacao_financeira', 'Capital',     '#6366F1', false, 5),
+    (p_workspace_id, 'Empréstimo',                 'entrada', 'movimentacao_financeira', 'Capital',     '#6366F1', false, 6),
+    (p_workspace_id, 'Investidor',                 'entrada', 'movimentacao_financeira', 'Capital',     '#6366F1', false, 7),
     (p_workspace_id, 'Pagamento de Cliente',       'entrada', 'receita_servico',      'Receita Serviços Técnicos', '#EC4899', false, 8),
     (p_workspace_id, 'Sem categoria',              'entrada', 'sem_categoria',        null,             '#94A3B8', true,  99)
   on conflict (workspace_id, tipo, nome) do nothing;
@@ -1115,7 +1120,7 @@ create index if not exists idx_lancamentos_parcelamento   on public.lancamentos 
 
 -- ── 10. Conferência (é o resultado que aparece ao rodar) ──────────────────
 -- Esperado para a CONCRETIZE ENGENHARIA (1 linha):
---   categorias = 28, lancamentos = 234, sem_categoria_id = 0,
+--   categorias = 31, lancamentos = 234, sem_categoria_id = 0,
 --   em_sem_categoria = 7, linhas_de_rateio = 209, linhas_custo_geral = 13,
 --   sem_obra_pendentes = 17, pagos = 233, pagos_sem_data_pagamento = 0,
 --   orfaos_ignorados = 61 (lançamentos sem workspace, não tocados).

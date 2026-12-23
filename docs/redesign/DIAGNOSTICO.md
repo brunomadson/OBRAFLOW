@@ -395,3 +395,30 @@ A API REST do Supabase só enxerga o schema `public`; `pg_extension` não aparec
 2. **`CONFIG_PADRAO`:** na tarefa da tela Prazos, os 26 prazos atuais passam a ser lidos por função (como a `cfg()`), e o padrão escondido do código sai. Prazo em branco = alerta desligado, também para os 26.
 
 **Já anotado:** `relatorio_prazo_semana` → M14; os 5 prazos sem alerta ganham o alerta na M08.
+
+### 7.7 CORREÇÃO dos números do diagnóstico: registros órfãos (24/12/2026)
+
+Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_id`** (restos de dados de demonstração de junho/2026, de antes do multi-workspace). Nenhum usuário os enxerga (a RLS exige `workspace_id = get_my_workspace_id()`), mas eles entraram nas minhas contagens da seção 2 e 4, que usaram a tabela inteira:
+
+| Tabela | Total na tabela (usado antes) | **Só da Concretize** | Órfãos (sem workspace) |
+|---|---:|---:|---:|
+| lancamentos | 295 | **234** | 61 (R$ 322.405,00; criados 27 e 28/06) |
+| obras | 67 | **58** | 9 |
+| leads | 1.234 | **1.224** | 10 |
+| clientes | 250 | **234** | 16 |
+| historico | 1.620 | **1.611** | 9 |
+| documentos | 4 | **0** | 4 |
+| correspondentes / corretores / cidades | — | — | 5 / 4 / 8 |
+| config | 2 | 1 | 1 (a "linha sem workspace") |
+
+**Efeitos nos riscos da seção 4.1 (R4):**
+- **"11 lançamentos sem categoria": na Concretize são 0.** Os 11 eram órfãos. Os que de fato precisam de classificação são os **7 lançamentos da categoria "Outros"** (R$ 6.106,73), tratados como "Sem categoria" na M05, como pede a especificação.
+- **Sem obra e sem serviço: 30** (não 63): 13 viram custo geral (Administrativo 7, Operacional 4, Impostos 1, Marketing 1) e **17 ficam como pendência** (Material de construção 10, Outros 4, Projetos e taxas técnicas 2, Mão de obra 1). Os "13 Custo Obra sem obra" que você citou estão certos (10 + 2 + 1).
+- **Só 1 lançamento está pendente de pagamento**; 233 estão pagos. Nenhum é parcelado na Concretize (as 4 parcelas "Andaimes" eram órfãs). Nenhum lançamento de "Medição Caixa" existe na Concretize.
+- Os 4 obras órfãs ligadas aos lançamentos órfãos são de demonstração (Paulo Henrique Marques, Luciana Barbosa Campos, Marco Antônio Pereira, Sandra Regina Nunes).
+
+**Risco para o "Apagar obra":** `deleteObra` conta os lançamentos da obra pela API, que respeita a RLS e **não enxerga os órfãos**. Uma obra ligada a lançamento órfão passaria na trava e falharia no banco (chave estrangeira). Só afeta as 4 obras órfãs de demonstração; vira um não-problema se os órfãos forem limpos.
+
+**Proposta (precisa do seu OK, não faço sozinho):** apagar os órfãos de demonstração, com backup em arquivo antes. A M05 e as próximas migrations **ignoram** registros sem workspace, então não dependem dessa limpeza.
+
+**Regra de `data_pagamento` adotada na M05** (para lançamentos já pagos): se o lançamento tem `data_confirmacao` (foi marcado como pago pelo botão "Pagar"), vale o **dia da confirmação no horário de Brasília**; senão vale `data` (o que o usuário digitou). São 20 lançamentos da Concretize com confirmação, todos com dia diferente de `data`; a M05 deixa uma consulta de revisão desses 20.

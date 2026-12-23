@@ -30,9 +30,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', v_user::text, true);
 
-  select id into o1 from public.obras where workspace_id = v_ws order by created_at offset 0 limit 1;
-  select id into o2 from public.obras where workspace_id = v_ws order by created_at offset 1 limit 1;
-  select id into o3 from public.obras where workspace_id = v_ws order by created_at offset 2 limit 1;
+  select id into o1 from public.obras where workspace_id = v_ws order by created_at, id offset 0 limit 1;
+  select id into o2 from public.obras where workspace_id = v_ws order by created_at, id offset 1 limit 1;
+  select id into o3 from public.obras where workspace_id = v_ws order by created_at, id offset 2 limit 1;
   select id into v_mat from public.categorias where workspace_id = v_ws and tipo = 'saida' and nome = 'Material de construção';
   select id into v_mdo from public.categorias where workspace_id = v_ws and tipo = 'saida' and nome = 'Mão de obra';
   select id into v_sem from public.categorias where workspace_id = v_ws and tipo = 'saida' and pendente;

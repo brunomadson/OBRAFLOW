@@ -361,8 +361,12 @@ declare
   v_total numeric;
   v_soma  numeric;
 begin
-  v_id := case when tg_table_name = 'lancamentos' then new.id
-               else coalesce(new.lancamento_id, old.lancamento_id) end;
+  -- (if/else e não "case": o id de lancamento_obras é número e o lancamento_id é uuid)
+  if tg_table_name = 'lancamentos' then
+    v_id := new.id;
+  else
+    v_id := coalesce(new.lancamento_id, old.lancamento_id);
+  end if;
   select valor into v_total from public.lancamentos where id = v_id;
   if v_total is null then
     return null;                           -- lançamento apagado junto com as linhas
@@ -962,6 +966,10 @@ begin
     v_pid := v_row.parcelamento_id;
   end if;
 
+  -- desliga o aviso: ele vale só enquanto esta função grava (senão vazaria para
+  -- outras gravações da mesma transação e os gatilhos de compatibilidade parariam)
+  perform set_config('obraflow.rateio_manual', '', true);
+
   return jsonb_build_object('ok', true, 'ids', to_jsonb(v_ids), 'parcelamento_id', v_pid);
 end;
 $$;
@@ -1120,11 +1128,15 @@ create index if not exists idx_lancamentos_categoria      on public.lancamentos 
 create index if not exists idx_lancamentos_parcelamento   on public.lancamentos (parcelamento_id) where parcelamento_id is not null;
 
 -- ── 10. Conferência (é o resultado que aparece ao rodar) ──────────────────
--- Esperado para a CONCRETIZE ENGENHARIA (1 linha):
---   categorias = 31, lancamentos = 234, sem_categoria_id = 0,
---   em_sem_categoria = 7, linhas_de_rateio = 209, linhas_custo_geral = 13,
---   sem_obra_pendentes = 17, pagos = 233, pagos_sem_data_pagamento = 0,
+-- Esperado para a CONCRETIZE ENGENHARIA (1 linha), com os dados de 24/12/2026
+-- (240 lançamentos; os totais crescem se entrarem lançamentos novos):
+--   categorias = 31, lancamentos = 240, sem_categoria_id = 0,
+--   em_sem_categoria = 7, linhas_de_rateio = 215, linhas_custo_geral = 13,
+--   sem_obra_pendentes = 17, pagos = 239, pagos_sem_data_pagamento = 0,
 --   orfaos_ignorados = 61 (lançamentos sem workspace, não tocados).
+-- Regras que valem sempre: sem_categoria_id = 0; custo_geral = 13; sem_obra_pendentes = 17;
+-- linhas_de_rateio = lancamentos - 8 (de serviço) - 17 (pendentes);
+-- em_sem_categoria = 7 mais os novos lançamentos "Outros" que tiverem entrado.
 
 select w.nome as workspace,
        (select count(*) from public.categorias c where c.workspace_id = w.id)                                              as categorias,

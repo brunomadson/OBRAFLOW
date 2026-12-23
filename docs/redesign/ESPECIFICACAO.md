@@ -32,6 +32,7 @@ Frontend + backend (Supabase). Imagens em `docs/redesign/telas/`.
    - 5.28 Relatório semanal no celular do estagiário (fotos, vídeos, sem internet)
    - 5.29 Relatório semanal: o que o cliente recebe
    - 5.30 Google Drive: a pasta do cliente acompanha a etapa
+   - 5.31 Pausar, encerrar e reativar (substitui o Stand By)
 6. Catálogo de insights e alertas (regras)
 7. Ordem de implementação e checklist de testes
 8. Glossário
@@ -92,6 +93,19 @@ Este documento descreve **o que muda**, **por que muda** e **como cada número �
 <div class="note"><b>Importante:</b> nenhuma tela deve calcular números sozinha no frontend. Todo número exibido vem de uma <b>view</b> ou <b>função</b> do Postgres. Assim o mesmo número é igual em todas as telas. Esse foi o problema central encontrado no sistema atual (ex.: "Valor liberado R$ 0" num card e "R$ 50.000 liberado" no card ao lado).</div>
 
 
+<div class="note"><b>Decisões de 23/12/2026 (valem sobre o texto abaixo)</b>
+<ul>
+<li><b>Stand by</b> não é etapa: vira <b>Pausar</b>, <b>Encerrar</b> e <b>Reativar</b>, na obra e no lead (5.31, M02). "Apagar obra" continua separado, com a trava atual.</li>
+<li><b>Etapas</b> continuam como texto (slug) com catálogo por slug, não por <code>etapa_id</code> numérico. Toda tabela nova tem <code>workspace_id</code> e RLS com <code>get_my_workspace_id()</code> e <code>has_permission()</code>.</li>
+<li><b>Lançamentos sem obra</b> em Administrativo, Impostos, Marketing e Operacional são custo geral. "Custo Obra" sem obra e lançamentos sem categoria vão para pendências, que o usuário organiza no sistema.</li>
+<li><b>Google Drive</b>: segue a árvore desta especificação (2.0 - FINANCIAMENTO › 1. APROVADOS FINANCIAMENTO › 2. OBRA EM ANDAMENTO › 1. CASAS ENTREGUES, mais 2.0 - FINANCIAMENTO / DESISTENTES E CANCELADOS) com subpastas 01 a 07 com espaço. Roda em <b>rotas de API do Next.js</b>, não em Edge Functions. Há uma chave "Drive ligado/desligado" em Configurações: desligado, os arquivos ficam no Supabase como pendentes e, ao ligar, a fila envia tudo. A árvore antiga <code>OBRAFLOW/…</code> do código sai.</li>
+<li><b>CPF</b> é obrigatório quando o lead chega na etapa Simulação. A checagem de cliente já cadastrado usa telefone, nome, CPF, e-mail e <b>data de nascimento</b>, em leads, obras e serviços. No link do cliente (M12) a confirmação é pelos <b>5 primeiros dígitos do CPF</b>; cliente antigo sem CPF: o sistema pede o CPF antes de gerar o primeiro link.</li>
+<li><b>Contrato assinado</b> não é o campo <code>enviado_para_obras</code>. A pasta do Drive vai para "2. OBRA EM ANDAMENTO" quando a obra passa da etapa Contrato para Execução; lead aprovado vai para "1. APROVADOS FINANCIAMENTO"; obra entregue vai para "1. CASAS ENTREGUES".</li>
+<li><b>Recursos próprios</b> continua informado (com <code>composicao_inconsistente</code>). Composição de custos e cronograma saem do jsonb e viram tabelas.</li>
+<li><b>Regra geral de dados:</b> o sistema nunca inventa nem preenche dados pessoais, motivos, datas ou valores de registros existentes. Criam-se campos, telas e listas de pendência; o usuário preenche.</li>
+</ul></div>
+
+
 # 2. Prompt geral
 
 Cole este prompt primeiro. Ele não altera nada: apenas prepara o Claude Code e pede um diagnóstico.
@@ -101,13 +115,13 @@ Você vai me ajudar a evoluir o ObraFlow, um sistema de gestão de clientes, pro
 
 CONTEXTO DO NEGÓCIO
 - Fluxo comercial: Lead → Simulação → Reunião (opcional) → Documentação → Análise de crédito → Aprovada/Reprovada → Contrato assinado. Ao aprovar, o lead vira OBRA.
-- Fluxo da obra: Projeto → Licenças → Eng. Caixa → Conformidade → Contrato → Execução → Entregue. "Stand by" NÃO é etapa: é uma pausa (flag) sobre a etapa atual.
+- Fluxo da obra: Projeto → Licenças → Eng. Caixa → Conformidade → Contrato → Execução → Entregue. "Stand by" NÃO é etapa: vira duas ações sobre a etapa atual, **Pausar** (o processo continua depois) e **Encerrar** (o cliente desistiu ou cancelou), além de **Reativar** (5.31).
 - Etapas (comerciais e de obra) PODEM voltar (ex.: Eng. Caixa → Projeto por documentação). Nunca bloquear; registrar a transição com motivo opcional.
 - Medições da Caixa: A solicitar → Solicitada → Laudo emitido → Liberada → Repassada. "Liberada" = a Caixa depositou na conta do CLIENTE. "Repassada" = o cliente transferiu para a EMPRESA. Só o repasse é receita da empresa. Um repasse pode ser parcial e acontecer em várias vezes.
 - Um pagamento (lançamento) pode ser rateado entre várias obras, por percentual, valor ou partes iguais, ou ser custo geral do escritório.
 - Pós-obra: depois de Entregue, o cliente pede manutenções (normalmente pelo WhatsApp). O SDR abre o chamado; o coordenador agenda; cada reparo tem seu responsável; o chamado só conclui com fotos do serviço e termo assinado pelo cliente.
 - Relatório semanal de obra: o estagiário preenche no celular (% por etapa, fotos e vídeos), o engenheiro revisa e o cliente recebe pelo WhatsApp um link fixo da obra.
-- O cliente NÃO tem login no sistema. Ele acessa links próprios (confirmar visita, assinar termo, acompanhar a obra) validados pelos 4 últimos dígitos do CPF.
+- O cliente NÃO tem login no sistema. Ele acessa links próprios (confirmar visita, assinar termo, acompanhar a obra) validados pelos 5 primeiros dígitos do CPF.
 - Os arquivos terminam no Google Drive (integração já existente), na pasta do cliente, que muda de lugar conforme a etapa.
 
 REGRAS DE TRABALHO
@@ -182,6 +196,7 @@ Os limites usados pelas regras ficam numa tabela, editável em Configurações:
 | `pp_sugerir_medicao` | [definir] | Executado (relatório) − último % liberado pela Caixa acima de X p.p. sugere pedir medição |
 | `video_max_segundos` | 120 | Duração máxima de vídeo no celular |
 | `drive_tentativas` | 3 | Tentativas de envio ao Drive antes de marcar erro e avisar |
+| `drive_ligado` | 0 | Chave "Drive ligado/desligado" (0 ou 1). Desligado, os arquivos ficam no Supabase como pendentes; ao ligar, a fila envia tudo |
 
 
 ## 3.8 Funções que já existem e não podem sumir
@@ -239,7 +254,7 @@ As imagens mostram o que muda. Tudo abaixo já existe no ObraFlow e **continua e
 | M09 | Segurança, índices e tipos | RLS, índices, tipos do Supabase, tarefas agendadas |
 | M10 | Serviços técnicos (separado) | Cliente único com aviso de duplicidade, proposta com itens, aditivos, tarefas sem repetição, orçamento com margem, financeiro próprio |
 | M11 | Documentos por município, arquivos e Google Drive (v4) | Declaração de construção e inscrição imobiliária por município; grupo Entrega; fila de arquivos celular → Supabase → Drive; pasta do cliente que muda de lugar pela etapa; subpastas numeradas |
-| M12 | Links do cliente e assinaturas (v4) | Cliente sem login: link com token + 4 dígitos do CPF; confirmar visita, assinar termos, acompanhar a obra; mensagem pronta para o WhatsApp |
+| M12 | Links do cliente e assinaturas (v4) | Cliente sem login: link com token + 5 primeiros dígitos do CPF; confirmar visita, assinar termos, acompanhar a obra; mensagem pronta para o WhatsApp |
 | M13 | Pós-obra (v4) | Chamados com vários reparos e responsáveis, garantia por tipo, agendamento, execução, conclusão com fotos e termo assinado, custos na obra |
 | M14 | Relatório semanal de obra (v4) | % por etapa com anterior automático, peso, variação, previsto × realizado, fotos e vídeos por etapa, revisão, envio e "visto" |
 
@@ -330,7 +345,7 @@ insert into motivos_retorno (contexto,nome) values
 
 ## M02 · Obras: cadastro, pausa e histórico de etapas
 
-**Objetivo.** (1) Stand by deixa de ser etapa e vira pausa. (2) Toda passagem por etapa fica registrada, inclusive retornos. (3) O banco calcula dias na etapa, "voltou Nx", prazo e risco. (4) Cadastro incompleto vira uma lista de pendências.
+**Objetivo.** (1) Stand by deixa de ser etapa e vira duas ações: **Pausar** (continua depois, na mesma etapa) e **Encerrar** (desistiu ou cancelou), com **Reativar** (imagem 5.31). (2) Toda passagem por etapa fica registrada, inclusive retornos. (3) O banco calcula dias na etapa, "voltou Nx", prazo e risco. (4) Cadastro incompleto vira uma lista de pendências.
 
 **O que procurar na migration antiga:** tabela de obras/clientes; coluna de etapa (texto/enum); log de histórico (a aba Histórico já registra "moveu o cliente de Execução para Entregue": usar essa fonte para preencher o histórico novo).
 
@@ -339,8 +354,13 @@ insert into motivos_retorno (contexto,nome) values
 | Campo | Tipo | Regra |
 |---|---|---|
 | `etapa_id` | smallint → etapas_obra | substitui o texto atual |
-| `pausada` | boolean default false | substitui a etapa "Stand By" |
-| `pausada_desde`, `motivo_pausa` | timestamptz, text | preenchidos ao pausar |
+| `pausada` | boolean default false | obra parada na etapa atual (substitui a etapa "Stand By") |
+| `pausada_desde`, `motivo_pausa_id`, `detalhe_pausa`, `previsao_retomada` | timestamptz, fk `motivos_retorno` (contexto `pausa`), text, date | preenchidos ao pausar |
+| `encerrada` | boolean default false | processo encerrado (desistiu ou cancelou); sai de contagens, funil e alertas |
+| `encerrada_em`, `encerramento_tipo`, `motivo_encerramento_id`, `detalhe_encerramento` | timestamptz, text (`desistiu`/`cancelado`), fk `motivos_retorno` (contexto `encerramento`), text | preenchidos ao encerrar |
+| `lembrar_em` | date | só para `desistiu`: 3 meses, 6 meses ou 1 ano a partir do encerramento; nulo = não lembrar |
+| `etapa_guardada` | text | etapa em que a obra estava quando foi encerrada (fica no histórico; a coluna `etapa` não muda) |
+| `reativada_em`, `reativado_lead_id` | timestamptz, uuid → leads | preenchidos ao reativar (aponta para o processo novo) |
 | `valor_venda` | numeric(14,2) | informado |
 | `valor_financiado` | numeric(14,2) | informado |
 | `valor_subsidio` | numeric(14,2) | informado |
@@ -393,7 +413,17 @@ begin
 end $$;
 ```
 
-**Pausa (Stand by)**: `fn_pausar_obra(obra, motivo)` grava `pausada=true`, `pausada_desde=now()` e uma linha no histórico geral. `fn_retomar_obra(obra)` faz o inverso. **Enquanto pausada, os dias não contam** para a etapa: o tempo pausado é descontado no cálculo abaixo (tabela `obra_pausas(obra_id, inicio, fim)`).
+**Pausar, encerrar e reativar** (decisão de 23/12/2026, imagem 5.31). O "Stand by" antigo misturava quem vai continuar e quem desistiu. O botão da obra (e o do lead) vira **"Pausar ou encerrar ▾"**.
+
+| Ação | O que pede | O que faz |
+|---|---|---|
+| **Pausar** (`fn_pausar_obra(obra, motivo_id, detalhe, previsao_retomada)`) | Motivo (lista em Configurações; padrão: Problema na renda / crédito · Aguardando documento do cliente · Pendência na Caixa · Pedido do cliente · Outro), detalhe ("o que falta para continuar") e previsão para retomar | `pausada=true`, `pausada_desde=now()`, abre uma linha em `obra_pausas(obra_id, inicio, fim)` e grava no histórico geral. A obra **fica na etapa atual**. **O tempo pausado não conta** para a etapa nem como atraso (descontado em `vw_obra_tempo_etapa`). Na `previsao_retomada` aparece no Hoje "retomar ou prorrogar" |
+| **Retomar** (`fn_retomar_obra(obra)`) | nada | `pausada=false`, fecha a linha de `obra_pausas` |
+| **Encerrar** (`fn_encerrar_obra(obra, tipo, motivo_id, detalhe, lembrar_em)`) | **Tipo**: *Desistiu* ("pode voltar um dia"; escolhe **lembrar em** 3 meses / 6 meses / 1 ano / não lembrar) ou *Cancelado* (definitivo, sem lembrete). **Motivo** (lista em Configurações; padrão: Sem recurso para a entrada · Problema de renda / crédito · Desistiu da compra · Comprou com outra empresa · Cancelou a aprovação na Caixa · Outro) | `encerrada=true`, `etapa_guardada` = etapa atual, fecha qualquer pausa aberta, grava no histórico. **Sai de contagens, funil e alertas** e entra no relatório "perdidos por motivo" (`vw_encerradas_por_motivo`). Enfileira `mover_pasta` para `2.0 - FINANCIAMENTO / DESISTENTES E CANCELADOS` (M11). Na data de `lembrar_em`, o cliente aparece no Hoje e no Comercial como "tentar de novo" |
+| **Reativar** (`fn_reativar_obra(obra)`) | nada (confirma) | **Abre um processo novo**: um lead na etapa **Simulação** para o mesmo cliente, com o cadastro já preenchido. O processo antigo **fica guardado** no histórico (com o motivo) e aponta para o novo (`reativado_lead_id`). A pasta do Drive volta para `2.0 - FINANCIAMENTO`. Não recadastra o cliente |
+| **Apagar obra** | — | continua **separada**, no menu ⋯, só para cadastro errado, com a trava atual (bloqueia se houver lançamentos) |
+
+Vale para **obras e para leads**: as mesmas colunas e funções existem em `leads` (`fn_pausar_lead`, `fn_encerrar_lead`, `fn_reativar_lead`, M07). Encerrada não é etapa: a etapa original continua gravada.
 
 **Views**
 
@@ -462,17 +492,22 @@ from obras;
 **Migração de dados**
 
 1. Mapear o texto atual da etapa para `etapa_id`.
-2. Obras com etapa "Stand By": `pausada = true`; `etapa_id` = última etapa antes do Stand By segundo o histórico atual; se não houver histórico, usar 1 (Projeto) e listar essas obras num relatório para revisão manual.
+2. Obras com etapa "Stand By" (decisão de 23/12/2026; hoje são 4). A migração **só troca o estado**, e **deixa em branco motivo, detalhe e datas** (o usuário preenche no sistema; nada é inventado):
+   - **MARIA SIBELLE** → `pausada = true`, etapa `projeto`.
+   - **CLEMILTON** → `encerrada = true`, tipo `desistiu`, `etapa_guardada = conformidade`.
+   - **ELLEN THAYNA** → `encerrada = true`, tipo `desistiu`, `etapa_guardada = eng_caixa`.
+   - **FERNANDA BRUNA** → `encerrada = true`, tipo `desistiu`, `etapa_guardada = conformidade`.
+   - Para as 4, a coluna `etapa` volta a ser a etapa guardada; motivo, detalhe, `lembrar_em` e `previsao_retomada` ficam nulos; a lista de pendências mostra "preencher motivo". As pastas do Drive das encerradas serão movidas quando o Drive for ligado.
 3. Preencher `obra_etapa_historico` a partir do log atual ("moveu o cliente de X para Y" com data). Obras sem log recebem uma linha `inicio` com `entrou_em = created_at`.
 4. Obras "Entregue" com valores zerados aparecem em `vw_obra_cadastro_incompleto`: não inventar valores.
 
 ```text
 [M02] Crie a migration M02 para obras, seguindo a seção M02 do documento.
 1) Compare a tabela de obras/clientes atual com a lista de campos proposta e me mostre o mapeamento (existe / outro nome / falta / significado diferente).
-2) Crie: etapa_id (fk etapas_obra), pausada/pausada_desde/motivo_pausa, tabela obra_pausas, campos financeiros (valor_venda, valor_financiado, valor_subsidio, valor_fgts, base_medicao), colunas geradas recursos_proprios e composicao_inconsistente, datas (assinatura, previsão, entrega), responsavel_id, area_m2, com_muro, cidade, lead_id.
-3) Crie obra_etapa_historico e as funções fn_mudar_etapa_obra (com motivo e aviso de documentos faltando, que só avança com p_forcar=true), fn_pausar_obra e fn_retomar_obra. Toda mudança de etapa no app deve passar a usar fn_mudar_etapa_obra (procure no frontend onde a etapa é alterada hoje e liste esses pontos).
+2) Crie: etapa_id (fk etapas_obra), pausada (motivo, detalhe, previsão de retomada), encerrada (tipo desistiu/cancelado, motivo, detalhe, lembrar_em, etapa_guardada), reativada_em/reativado_lead_id, tabela obra_pausas, campos financeiros (valor_venda, valor_financiado, valor_subsidio, valor_fgts, base_medicao), colunas geradas recursos_proprios e composicao_inconsistente, datas (assinatura, previsão, entrega), responsavel_id, area_m2, com_muro, cidade, lead_id.
+3) Crie obra_etapa_historico e as funções fn_mudar_etapa_obra (com motivo e aviso de documentos faltando, que só avança com p_forcar=true), fn_pausar_obra, fn_retomar_obra, fn_encerrar_obra e fn_reativar_obra (seção "Pausar, encerrar e reativar", imagem 5.31). Toda mudança de etapa no app deve passar a usar fn_mudar_etapa_obra (procure no frontend onde a etapa é alterada hoje e liste esses pontos).
 4) Crie as views vw_obra_tempo_etapa, vw_obra_status, vw_etapas_stats, vw_obra_cadastro_incompleto (vw_obra_status depende de vw_obra_medicao_resumo da M04: crie primeiro uma versão provisória ou ordene a criação).
-5) Migração de dados: converter etapa texto→id; obras em "Stand By" viram pausada=true na última etapa real do histórico (listar as que não tiverem histórico); popular obra_etapa_historico a partir do log de histórico existente.
+5) Migração de dados: converter etapa texto→id; as 4 obras em "Stand By" são convertidas como descrito na migração de dados (MARIA SIBELLE pausada em projeto; CLEMILTON, ELLEN THAYNA e FERNANDA BRUNA encerradas como "desistiu", com a etapa guardada informada) deixando motivo, detalhe e datas em branco; popular obra_etapa_historico a partir do log de histórico existente.
 6) RLS igual à tabela de obras atual. Rollback comentado. Me mostre o SQL e o relatório de dados afetados antes de aplicar.
 ```
 
@@ -981,7 +1016,8 @@ create table if not exists comissoes (
 2. Origem texto → `origem_id`; vazio/"null" → "Não informado".
 3. Parceiros: criar a partir dos nomes distintos de corretor/indicação. Gerar `vw_parceiros_possiveis_duplicados` (com `pg_trgm`, similaridade > 0,6, ex.: "Genilza" corretor × "Genilza" indicação, "Gercivania" × "Gercivania SD") para unificação manual numa tela "Gerenciar parceiros".
 4. Histórico: popular `lead_etapa_historico` a partir do log atual; leads sem log ganham uma linha na etapa atual com `entrou_em = data_entrada`.
-5. Etapas: o card mostra "Contrato assinado" separado de "Aprovada" (hoje: 17 aprovadas × 10 contratos).
+5. Etapas: o card mostra "Contrato assinado" separado de "Aprovada" (hoje: 17 aprovadas × 10 contratos). **Decisão de 23/12/2026:** "contrato assinado" **não** é o campo `enviado_para_obras`; o marco do contrato é a obra passar da etapa Contrato para Execução (a pasta do Drive muda nesse momento). Enquanto isso não estiver definido para o funil, o catálogo `etapas_comerciais` não tem "Contrato assinado".
+6. **Pausar, encerrar e reativar no lead** (5.31): `leads` ganha as mesmas colunas de pausa e encerramento da obra (M02) e as funções `fn_pausar_lead`, `fn_encerrar_lead` e `fn_reativar_lead`. Lead encerrado sai do funil, dos KPIs e dos alertas e entra em `vw_encerradas_por_motivo`; reativar abre um lead novo em Simulação para o mesmo cliente. **CPF é obrigatório** para o lead entrar na etapa Simulação (a função de mudar etapa recusa sem CPF válido).
 
 ```text
 [M07] Crie a migration M07 do comercial seguindo a seção M07.
@@ -1102,8 +1138,10 @@ returns table (cliente_id uuid, nome text, motivo text, forca text, vinculos jso
 | Só nome parecido | Linha **fraca** (cinza), sem bloquear: pode ser homônimo |
 | **Usar este cadastro e completar os dados** | Liga a proposta ao `cliente_id` existente; campos vazios do formulário são preenchidos; campos diferentes nos dois lados aparecem lado a lado para escolher qual fica (atualiza o cadastro) |
 | **É outra pessoa** | Cria cliente novo e grava o par em `clientes_nao_duplicados`. Se o CPF for igual, exige conferir o número (CPF é único) |
-| Quando verifica | Ao sair de cada um dos 4 campos (nome, CPF/CNPJ, telefone, e-mail), com espera de 400 ms |
+| Quando verifica | Ao sair de cada um dos 5 campos (nome, CPF/CNPJ, telefone, e-mail e **data de nascimento**), com espera de 400 ms |
 | Onde vale | Novo serviço, Novo lead (Comercial de obras) e Nova obra |
+| Data de nascimento (decisão de 23/12/2026) | `clientes` ganha a coluna `nascimento date` (hoje só leads e obras têm, como texto). Nascimento igual junto com nome parecido conta como aviso **forte**; `fn_buscar_cliente_parecido` recebe `p_nascimento` |
+| CPF obrigatório | o lead só entra na etapa **Simulação** com CPF válido. O aviso de duplicidade compara leads, obras e serviços |
 
 **Migração de dados:** unificar clientes existentes por CPF (dígitos). Telefone/e-mail iguais com CPF diferente ou vazio vão para um relatório de "possíveis duplicados" para decisão manual; nada é unido automaticamente sem CPF igual.
 
@@ -1278,9 +1316,10 @@ As 4 pastas de etapa já existem no Drive da empresa. O sistema só guarda o ID 
 | Grupo | Etapas que caem nele | Pasta (já existe) |
 |---|---|---|
 | `financiamento` | etapas comerciais a partir de **Documentação**, até a aprovação | Meu Drive / 2.0 - FINANCIAMENTO |
-| `aprovado` | Aprovada até antes do contrato assinado | 2.0 - FINANCIAMENTO / 1. APROVADOS FINANCIAMENTO |
-| `obra_andamento` | Contrato assinado até Execução | … / 1. APROVADOS FINANCIAMENTO / 2. OBRA EM ANDAMENTO |
+| `aprovado` | lead **Aprovada**, até a obra passar de Contrato para Execução | 2.0 - FINANCIAMENTO / 1. APROVADOS FINANCIAMENTO |
+| `obra_andamento` | a partir do momento em que a obra passa de **Contrato** para **Execução** | … / 1. APROVADOS FINANCIAMENTO / 2. OBRA EM ANDAMENTO |
 | `entregue` | Entregue | … / 2. OBRA EM ANDAMENTO / 1. CASAS ENTREGUES |
+| `desistentes` | processo **encerrado** (desistiu ou cancelou), na obra ou no lead (5.31) | 2.0 - FINANCIAMENTO / DESISTENTES E CANCELADOS |
 
 Subpastas do cliente, numeradas na ordem do processo (nomes e ordem confirmados pelo Bruno; editáveis em Configurações):
 
@@ -1298,7 +1337,7 @@ Dentro de 07: `01 Entrega/` (termos e fotos da vistoria) e `02 Chamados/PO-0011 
 
 ```sql
 create table if not exists drive_grupos (
-  grupo text primary key check (grupo in ('financiamento','aprovado','obra_andamento','entregue')),
+  grupo text primary key check (grupo in ('financiamento','aprovado','obra_andamento','entregue','desistentes')),
   pasta_id text not null              -- ID da pasta no Google Drive
 );
 create table if not exists drive_subpastas (
@@ -1330,6 +1369,13 @@ create table if not exists drive_jobs (
 
 - Voltar de etapa **dentro** do mesmo grupo não move nada.
 - Voltar de grupo (ex.: contrato cancelado) move de volta e grava o motivo no histórico.
+
+**Encerrar e reativar.** Encerrar (5.31) move a pasta para o grupo `desistentes`; reativar faz a pasta voltar para `2.0 - FINANCIAMENTO` (grupo `financiamento`). O ID da pasta não muda e nada é apagado.
+
+**Chave "Drive ligado/desligado"** (decisão de 23/12/2026; `configuracoes.drive_ligado`, em Configurações › Google Drive).
+- **Desligado (padrão):** todo arquivo é gravado no Supabase com `status='supabase'` (pendente). Os trabalhos de pasta (`criar_pasta_cliente`, `mover_pasta`…) **continuam sendo enfileirados** em `drive_jobs`, mas ficam parados.
+- **Ligado:** a fila envia tudo o que está pendente, em ordem, e passa a enviar os novos na hora. Só então os IDs das 4 pastas de etapa (e a de desistentes) são exigidos.
+- Isso roda em **rotas de API do Next.js** e reaproveita `entity_storage_folders` e o upload híbrido atual; a árvore antiga `OBRAFLOW/…` do código é descontinuada (nada foi criado com ela). Sem Edge Functions.
 
 **Organizar as pastas atuais.** A função `drive-organizar` tem dois modos.
 
@@ -1438,9 +1484,10 @@ create table if not exists assinaturas (
 
 - A página pública não lê tabelas. Uma Edge Function pública (`portal-cliente`) chama funções `security definer` que só devolvem o necessário:
   - `fn_link_abrir(token)`: devolve primeiro nome e ação, ou "link inválido/expirado";
-  - `fn_link_verificar(token, cpf4)`: confere os 4 últimos dígitos do CPF do cliente;
+  - `fn_link_verificar(token, cpf5)`: confere os **5 primeiros dígitos** do CPF do cliente;
   - `fn_portal_dados(sessao)`, `fn_portal_confirmar_visita`, `fn_portal_pedir_horario(opcao|sugestao)`, `fn_portal_assinar(...)`, `fn_portal_nao_resolvido(texto, fotos)` e `fn_portal_duvida(relatorio_id, texto)`.
 - **Tentativas de CPF:** 5 erros em 15 minutos bloqueiam o link por 1 hora e avisam o responsável.
+- **Cliente sem CPF (decisão de 23/12/2026):** a maioria dos clientes antigos não tem CPF. Antes de gerar o primeiro link de um cliente sem CPF, o sistema **pede para preencher o CPF**; sem CPF não há link.
 - **Sessão:** depois do CPF certo, a sessão vale 30 minutos. No link fixo da obra, o aparelho fica lembrado por 90 dias.
 - **Validade:** links de ação expiram em `cfg('po_link_dias_validade')` ou ao serem usados. A equipe pode revogar ou reenviar.
 - **O que o cliente nunca vê:** pesos, custos, valores internos, fotos com `interna = true`, nomes de outros clientes.
@@ -1458,7 +1505,7 @@ create table if not exists assinaturas (
 - A tela abre `https://wa.me/55<telefone>?text=<texto codificado>` e registra o envio no histórico.
 
 ```text
-[M12] Crie a migration M12 seguindo a seção M12: cliente_links (token aleatório de 32 bytes, nunca o id), cliente_link_acessos, assinaturas; a Edge Function pública portal-cliente chamando apenas funções security definer (fn_link_abrir, fn_link_verificar com os 4 últimos dígitos do CPF e bloqueio após 5 erros em 15 min, fn_portal_dados, fn_portal_confirmar_visita, fn_portal_pedir_horario, fn_portal_assinar, fn_portal_nao_resolvido, fn_portal_duvida); sessão de 30 min e aparelho lembrado por 90 dias só no link da obra; geração do PDF assinado com SHA-256 salvo via fluxo de arquivos da M11; fn_mensagem_whatsapp com modelos em Configurações e abertura de wa.me. Garanta por teste que nenhuma rota pública devolve pesos, custos, fotos internas ou dados de outro cliente. Mostre o SQL e as regras de RLS antes de aplicar.
+[M12] Crie a migration M12 seguindo a seção M12: cliente_links (token aleatório de 32 bytes, nunca o id), cliente_link_acessos, assinaturas; a Edge Function pública portal-cliente chamando apenas funções security definer (fn_link_abrir, fn_link_verificar com os 5 primeiros dígitos do CPF (cliente sem CPF: pedir o CPF antes do primeiro link) e bloqueio após 5 erros em 15 min, fn_portal_dados, fn_portal_confirmar_visita, fn_portal_pedir_horario, fn_portal_assinar, fn_portal_nao_resolvido, fn_portal_duvida); sessão de 30 min e aparelho lembrado por 90 dias só no link da obra; geração do PDF assinado com SHA-256 salvo via fluxo de arquivos da M11; fn_mensagem_whatsapp com modelos em Configurações e abertura de wa.me. Garanta por teste que nenhuma rota pública devolve pesos, custos, fotos internas ou dados de outro cliente. Mostre o SQL e as regras de RLS antes de aplicar.
 ```
 
 
@@ -1881,7 +1928,7 @@ PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, aba
 |---|---|---|
 | Cabeçalho: nome, chips (etapa, situação, cidade/m²/muro, responsável) | `obras` + `vw_obra_status` | — |
 | **Gerar relatório** (botão) | Mantém o relatório da obra que existe hoje (dados, etapas, medições, financeiro) | — |
-| **Pausar obra** / **Retomar** | `fn_pausar_obra` (pede motivo) / `fn_retomar_obra`. Pausada: selo "Pausada desde dd/mm" no cabeçalho | — |
+| **Pausar ou encerrar ▾** (imagem 5.31) | Menu com **Pausar** (`fn_pausar_obra`: motivo, detalhe e previsão de retomar; fica na etapa atual) e **Encerrar** (`fn_encerrar_obra`: Desistiu ou Cancelado, motivo, "lembrar em"). Obra pausada mostra o selo "Pausada · etapa" no cabeçalho e o botão **Retomar** (`fn_retomar_obra`). Obra encerrada mostra o selo "Desistiu" ou "Cancelado" e o botão **Reativar** (`fn_reativar_obra`: abre processo novo em Simulação). **Apagar obra** continua separado, no menu ⋯, só para cadastro errado | — |
 | **Editar** (botão) | Abre formulário de cadastro (antes era aba) | — |
 | **Avançar etapa** | `fn_mudar_etapa_obra(próxima)`; se voltar `docs_faltando`, abre modal listando e pergunta "Avançar mesmo assim?" (`p_forcar=true`). Para voltar etapa: menu ⋯ "Voltar para…" com motivo | — |
 | Linha de etapas | modelo atual do sistema (ver 5.0): círculos coloridos, ✓ nas concluídas, número com destaque na atual. Abaixo: data de entrada e dias na etapa (de `vw_obra_tempo_etapa`), "voltou Nx". Stand by não é etapa | Clique numa etapa mostra as passagens (entrou/saiu/motivo) |
@@ -2555,16 +2602,16 @@ PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, aba
 | Passo | O que acontece | Função (M12/M13) |
 |---|---|---|
 | 1 · Mensagem | gerada por modelo: saudação, protocolo, data e horário, link curto | `fn_mensagem_whatsapp('confirmar_visita')` + wa.me |
-| Abrir o link | mostra empresa, primeiro nome e protocolo; pede os **4 últimos dígitos do CPF** | `fn_link_abrir`, `fn_link_verificar` |
+| Abrir o link | mostra empresa, primeiro nome e protocolo; pede os **5 primeiros dígitos do CPF** | `fn_link_abrir`, `fn_link_verificar` |
 | 2 · Confirmar o agendamento | data e horário, equipe, lista do que será feito; **Confirmar visita** ou **Preciso de outro horário** (escolhe entre opções livres do coordenador ou escreve sugestão) | `fn_portal_confirmar_visita` / `fn_portal_pedir_horario` |
 | 3 · Assinar o termo | cada reparo com descrição e fotos antes/depois; texto do termo; assinar com o dedo; avaliação opcional; **Assinar e concluir** ou **Algo não ficou resolvido** (texto + foto) | `fn_portal_assinar` / `fn_portal_nao_resolvido` |
 | 4 · No ObraFlow | confirmou: cartão ganha "✓ cliente confirmou" e a equipe é avisada; outro horário: volta ao coordenador e aparece no Hoje; assinou: PDF com assinatura, data, hora, IP e aparelho, cópia ao cliente, chamado concluído; não resolvido: volta para Em execução com o motivo | — |
-| Segurança | link aleatório de um só chamado, 4 dígitos do CPF, validade `po_link_dias_validade`, bloqueio após 5 erros, revogar e reenviar | — |
+| Segurança | link aleatório de um só chamado, 5 primeiros dígitos do CPF, validade `po_link_dias_validade`, bloqueio após 5 erros, revogar e reenviar | — |
 
 O mesmo link de assinatura serve para os **termos de entrega** (recebimento e vistoria) do grupo 6 · Entrega.
 
 ```text
-[TELA 5.26 · Link da cliente] Crie a página pública do cliente (sem login, rota fora da área autenticada, layout para celular) conforme a seção 5.26 e a M12: abertura por token, confirmação pelos 4 últimos dígitos do CPF, telas Confirmar agendamento (Confirmar visita / Preciso de outro horário) e Assinar o termo (reparos com fotos antes/depois, texto do termo, assinatura com o dedo, avaliação, Assinar e concluir / Algo não ficou resolvido). Use a mesma página para os termos de entrega. Toda leitura e escrita passa pela Edge Function portal-cliente e funções security definer; nada de consulta direta às tabelas. Logo e nome da empresa vêm de Configurações.
+[TELA 5.26 · Link da cliente] Crie a página pública do cliente (sem login, rota fora da área autenticada, layout para celular) conforme a seção 5.26 e a M12: abertura por token, confirmação pelos 5 primeiros dígitos do CPF, telas Confirmar agendamento (Confirmar visita / Preciso de outro horário) e Assinar o termo (reparos com fotos antes/depois, texto do termo, assinatura com o dedo, avaliação, Assinar e concluir / Algo não ficou resolvido). Use a mesma página para os termos de entrega. Toda leitura e escrita passa pela Edge Function portal-cliente e funções security definer; nada de consulta direta às tabelas. Logo e nome da empresa vêm de Configurações.
 
 REFERÊNCIA VISUAL: abra e analise a imagem docs/redesign/telas/5.26-link-cliente-pos-obra.png antes de começar. Siga o layout, a hierarquia, as cores semânticas e os textos dela, adaptando aos componentes e ao estilo que o projeto já usa. Os números da imagem são exemplos; os dados reais vêm das views indicadas.
 
@@ -2651,7 +2698,7 @@ PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, aba
 | Elemento | Regra |
 |---|---|
 | 1 · Mensagem gerada | `fn_relatorio_mensagem`: relatório nº e período, % da obra toda e avanço em pontos, o que foi feito, próxima semana, link fixo da obra. O engenheiro pode editar; **Enviar pelo WhatsApp** abre wa.me com o número do cliente |
-| Link fixo "Acompanhe sua obra" | um por obra (`acao='acompanhar_obra'`, sem validade); 4 dígitos do CPF uma vez por aparelho; abas Esta semana · Fotos · Anteriores |
+| Link fixo "Acompanhe sua obra" | um por obra (`acao='acompanhar_obra'`, sem validade); 5 primeiros dígitos do CPF uma vez por aparelho; abas Esta semana · Fotos · Anteriores |
 | 2 · Esta semana | obra toda com barra e avanço ("era 46,0%"); andamento por etapa com %, avanço da semana e barra (verde quando 100%); etapas não iniciadas ficam escondidas |
 | 3 · Fotos e próximos passos | fotos por etapa com o avanço e o texto do serviço; próxima semana; **Aviso da obra** só quando a ocorrência está marcada para o cliente; **Tenho uma dúvida sobre este relatório** |
 | 4 · No ObraFlow | estagiário preenche → engenheiro revisa e aprova → envio → "visto em dd/mm hh:mm" na primeira abertura; dúvida vai para o engenheiro e aparece no Hoje |
@@ -2680,7 +2727,7 @@ Nada é copiado nem apagado.
 
 | Parte | Regra |
 |---|---|
-| 1 · Onde a pasta fica | Documentação: `2.0 - FINANCIAMENTO / CLIENTE` (cria a pasta) → aprovado: `… / 1. APROVADOS FINANCIAMENTO / CLIENTE` → contrato assinado: `… / 2. OBRA EM ANDAMENTO / CLIENTE` → entregue: `… / 1. CASAS ENTREGUES / CLIENTE`. Mover mantém o ID e os links |
+| 1 · Onde a pasta fica | Documentação: `2.0 - FINANCIAMENTO / CLIENTE` (cria a pasta) → aprovado: `… / 1. APROVADOS FINANCIAMENTO / CLIENTE` → obra passa de Contrato para Execução: `… / 2. OBRA EM ANDAMENTO / CLIENTE` → entregue: `… / 1. CASAS ENTREGUES / CLIENTE`. **Encerrado** (desistiu ou cancelou): `2.0 - FINANCIAMENTO / DESISTENTES E CANCELADOS / CLIENTE`; **reativado**: volta para `2.0 - FINANCIAMENTO`. Mover mantém o ID e os links. Chave **Drive ligado/desligado** em Configurações (M11) |
 | Voltar de etapa | dentro do mesmo grupo não move; voltando de grupo, a pasta volta junto e o motivo fica no histórico |
 | 2 · Subpastas | 01 DOCS PESSOAIS · 02 PROJETOS · 03 ENGENHARIA E CONFORMIDADE · 04 CONTRATO (criadas com a pasta) · 05 MEDIÇÕES · 06 RELATÓRIOS SEMANAIS (contrato assinado) · 07 ENTREGA E PÓS-OBRA (entregue: `01 Entrega/` e `02 Chamados/PO-… /`) |
 | Ligação com os documentos | cada grupo de documentos (5.6) envia para a sua subpasta; relatórios para 06; termos e chamados para 07 |
@@ -2695,6 +2742,36 @@ REFERÊNCIA VISUAL: abra e analise a imagem docs/redesign/telas/5.30-drive-pasta
 PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, abas, filtros, ações e relatórios desta tela; nenhum item pode ser removido, mesmo que não apareça na imagem. Ao terminar, mostre o inventário antes × depois.
 ```
 
+
+
+## 5.31 Pausar, encerrar e reativar (substitui o Stand By)
+
+![5.31-pausar-encerrar](telas/5.31-pausar-encerrar.png)
+
+**Por quê.** "Stand by" misturava quem vai continuar e quem desistiu. O botão da obra (e o do lead) pergunta o que aconteceu: **Pausar** (continua depois, na mesma etapa) ou **Encerrar** (desistiu ou cancelou; sai dos números e do funil, mas pode ser reativado como processo novo, sem recadastrar o cliente). Vale para obras e para leads. Nomes e datas da imagem são exemplos.
+
+| Elemento | Fonte / cálculo | Clique |
+|---|---|---|
+| Botão **Pausar ou encerrar ▾** na ficha | substitui o "Stand By" da ficha da obra e do lead; fica ao lado de "Próxima etapa" | abre o menu |
+| Cartão da obra pausada | selo âmbar "Pausada · etapa"; motivo; "retomar em dd/mm · há N dias" (`pausada_desde`, `previsao_retomada`) | **Retomar** |
+| Cartão da obra encerrada | selo cinza "Desistiu" ou "Cancelado"; motivo; "parou em {etapa_guardada}"; "lembrar em 6 meses" | **Reativar** |
+| Modal **Pausar** | Motivo (lista em Configurações), detalhe ("o que falta para continuar") e previsão para retomar. Aviso: "A obra fica na etapa atual. O tempo pausado não conta como atraso da etapa. Na data prevista aparece no Hoje: retomar ou prorrogar." | **Pausar** (laranja) / Cancelar |
+| Modal **Encerrar** | "O que aconteceu": **Desistiu** (pode voltar um dia; escolhe quando lembrar: 3 meses, 6 meses, 1 ano ou não lembrar) ou **Cancelado** (definitivo; sem lembrete). Motivo (lista em Configurações). Aviso: "Encerrado sai das contagens, do funil e dos alertas. Fica no relatório 'perdidos por motivo'. A pasta do Drive vai para 2.0 - FINANCIAMENTO / DESISTENTES E CANCELADOS." | **Encerrar** (vermelho) / Cancelar |
+| **Reativar** | abre um **processo novo**: lead na etapa **Simulação** para o mesmo cliente, com o cadastro já preenchido. O processo antigo fica guardado no histórico, com o motivo. A pasta do Drive volta para 2.0 - FINANCIAMENTO. | confirma e abre o lead novo |
+| **Lembrete** | na data de `lembrar_em`, o encerrado aparece no Hoje e no Comercial como "tentar de novo" | abre o cadastro |
+| Pausada na data prevista | aparece no Hoje: "retomar ou prorrogar" | Retomar / Prorrogar (nova previsão) |
+| Relatório **perdidos por motivo** | `vw_encerradas_por_motivo`: contagem de encerrados por tipo (desistiu/cancelado) e motivo, no período | abre a lista |
+| **Apagar obra** | continua separado, no menu ⋯, só para cadastro errado, com a trava atual | — |
+
+**Regras.**
+- Pausar nunca muda a etapa. Encerrar guarda a etapa em `etapa_guardada`.
+- Pausada não conta como atrasada nem entra em "acima da meta"; encerrada não entra em nenhuma contagem (obras ativas, funil, KPIs, alertas).
+- Toda ação grava no histórico (quem, quando, motivo).
+- As 4 obras que hoje estão em "Stand By" são convertidas na M02 (MARIA SIBELLE pausada em projeto; CLEMILTON, ELLEN THAYNA e FERNANDA BRUNA como "desistiu", com a etapa guardada conformidade, eng_caixa e conformidade). **Motivo, detalhe e datas ficam em branco** para o usuário preencher no sistema.
+
+```text
+[TELA 5.31 · Pausar, encerrar e reativar] Substitua o botão Stand By da ficha da obra e do lead pelo menu "Pausar ou encerrar ▾" conforme a seção 5.31 e a M02: modais Pausar (motivo, detalhe, previsão) e Encerrar (Desistiu ou Cancelado, motivo, lembrar em), botões Retomar e Reativar, selos nos cartões, painéis no Hoje (retomar ou prorrogar; lembretes de desistentes) e o relatório "perdidos por motivo". Todas as ações chamam fn_pausar_*, fn_retomar_*, fn_encerrar_* e fn_reativar_*. Primeiro gere o inventário do que existe hoje na ficha (inclusive o Stand By/Retomar e o Apagar obra atuais) e mostre antes × depois; "Apagar obra" não pode sumir. Não preencha motivo, detalhe nem datas em nenhum registro existente.
+```
 
 
 # 6. Catálogo de insights e alertas
@@ -2893,7 +2970,9 @@ Começar pelas telas de entrada de dados (novo lançamento, medições) garante 
 | % físico | Percentual acumulado liberado nas medições da obra |
 | Rateio | Divisão de um lançamento entre obras (ou custo geral) |
 | Custo geral | Despesa do escritório, sem obra; entra na DRE, não no custo de obra |
-| Pausada | Antigo "Stand by": a obra fica parada na etapa em que estava; os dias não contam |
+| Pausada | Parte do antigo "Stand by": a obra fica parada na etapa em que estava, com motivo e previsão de retomar; os dias não contam |
+| Encerrada | Outra parte do antigo "Stand by": o cliente desistiu (pode voltar, com lembrete) ou cancelou (definitivo). Sai de contagens, funil e alertas |
+| Reativar | Abre um processo novo (lead em Simulação) para o mesmo cliente; o antigo fica no histórico |
 | Passou por (funil) | O lead esteve na etapa em algum momento ou chegou a uma etapa posterior |
 | Agora × no período | "Agora" é a situação atual; "no período" é filtrado pelo seletor de datas |
 | Regime de caixa | Receita e despesa quando o dinheiro entra ou sai |
@@ -2903,7 +2982,7 @@ Começar pelas telas de entrada de dados (novo lançamento, medições) garante 
 | Chamado (pós-obra) | Pedido de manutenção de um cliente com obra entregue, com protocolo PO-NNNN; pode ter vários reparos |
 | Reparo | Item do chamado: tipo, ambientes, prioridade, garantia e responsável próprios |
 | Garantia a verificar | Tipo sem prazo configurado ou obra sem data de entrega |
-| Link do cliente | Endereço único enviado pelo WhatsApp; o cliente abre sem login e confirma com os 4 últimos dígitos do CPF |
+| Link do cliente | Endereço único enviado pelo WhatsApp; o cliente abre sem login e confirma com os 5 primeiros dígitos do CPF |
 | Relatório semanal | Registro semanal do % de cada uma das 17 etapas, com fotos e vídeos, revisado pelo engenheiro e enviado ao cliente |
 | pp (pontos percentuais) | Diferença entre dois percentuais (55,1% − 46,0% = 9,1 pp) |
 | Peso da etapa | Participação da etapa no custo da obra; soma 100 |

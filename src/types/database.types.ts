@@ -1,39 +1,11 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+// GERADO por gen-types.mjs a partir do esquema real do Supabase. Não editar à mão.
+// Restrições CHECK (ex.: status) aparecem como string; as uniões estreitas ficam em app.types.ts.
+
 export type Database = {
   public: {
     Tables: {
-      workspaces: {
-        Row: {
-          id: string;
-          nome: string;
-          tipo_conta: "PF" | "PJ";
-          documento: string | null;
-          slug: string | null;
-          owner_id: string | null;
-          ativo: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: Omit<Database["public"]["Tables"]["workspaces"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["workspaces"]["Insert"]>;
-      };
-      profiles: {
-        Row: {
-          id: string;
-          nome: string | null;
-          cargo: string | null;
-          cargo_id: string | null;
-          ativo: boolean;
-          avatar_url: string | null;
-          setores: string[];
-          workspace_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: Omit<Database["public"]["Tables"]["profiles"]["Row"], "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["profiles"]["Insert"]>;
-      };
       cargos: {
         Row: {
           id: string;
@@ -43,88 +15,398 @@ export type Database = {
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["cargos"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["cargos"]["Insert"]>;
-      };
-      permissoes_cargo: {
-        Row: {
-          id: string;
-          cargo_id: string;
-          setor: "comercial" | "obras" | "financeiro" | "notificacoes" | "configuracoes" | "metas" | "membros" | "integracoes" | "documentos" | "servicos-tecnicos";
-          pode_visualizar: boolean;
-          pode_criar: boolean;
-          pode_editar: boolean;
-          pode_excluir: boolean;
-        };
-        Insert: Omit<Database["public"]["Tables"]["permissoes_cargo"]["Row"], "id">;
-        Update: Partial<Database["public"]["Tables"]["permissoes_cargo"]["Insert"]>;
-      };
-      leads: {
-        Row: {
-          id: string;
+        Insert: {
+          id?: string;
+          workspace_id: string;
           nome: string;
-          cpf: string | null;
-          telefone: string | null;
-          email: string | null;
-          nascimento: string | null;
-          origem: string;
-          indicado_por: string | null;
-          corretor: string | null;
-          corretor_id: string | null;
-          renda_bruta: number | null;
-          tipo_renda: string | null;
-          modalidade: string | null;
-          dependente: boolean;
-          fgts_3anos: boolean;
-          cidade: string | null;
-          tamanho_imovel: string | null;
-          com_muro: "sem_muro" | "com_muro" | "muro_parcial" | null;
-          data_contato: string | null;
-          data_reuniao: string | null;
-          responsavel_id: string | null;
-          valor_caixa: number | null;
-          valor_venda: number | null;
-          valor_lote: number | null;
-          valor_subsidio: number | null;
-          valor_financiamento: number | null;
-          recursos_proprios: number | null;
-          anotacoes: string | null;
-          etapa: string;
-          enviado_para_obras: boolean;
-          data_envio_obras: string | null;
-          correspondente_id: string | null;
-          cliente_id: string | null;
-          reuniao_agendada: Json | null;
+          sistema?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          nome?: string;
+          sistema?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cargos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      catalogo_servicos: {
+        Row: {
+          id: string;
           workspace_id: string | null;
+          nome: string;
+          categoria: string | null;
+          descricao: string | null;
+          ativo: boolean;
           created_at: string;
           updated_at: string;
-          created_by: string | null;
+          tarefas_padrao: Json;
+          fases_execucao: Json;
+          categoria_id: string | null;
+          template_padrao_id: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["leads"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["leads"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          categoria?: string | null;
+          descricao?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          tarefas_padrao: Json;
+          fases_execucao: Json;
+          categoria_id?: string | null;
+          template_padrao_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          categoria?: string | null;
+          descricao?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          tarefas_padrao?: Json;
+          fases_execucao?: Json;
+          categoria_id?: string | null;
+          template_padrao_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalogo_servicos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalogo_servicos_categoria_id_fkey";
+            columns: ["categoria_id"];
+            isOneToOne: false;
+            referencedRelation: "categorias_servico";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalogo_servicos_template_padrao_id_fkey";
+            columns: ["template_padrao_id"];
+            isOneToOne: false;
+            referencedRelation: "templates_servico";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      lead_log: {
+      categorias_servico: {
         Row: {
           id: string;
-          lead_id: string;
-          etapa: string;
-          dados_extras: Json | null;
-          criado_em: string;
-          criado_por: string | null;
+          workspace_id: string | null;
+          nome: string;
+          ordem: number;
+          ativo: boolean;
+          created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["lead_log"]["Row"], "id" | "criado_em">;
-        Update: never;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          ordem?: number;
+          ativo?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          ordem?: number;
+          ativo?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "categorias_servico_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       cidades: {
         Row: {
           id: string;
           nome: string;
-          ativo: boolean;
+          ativo: boolean | null;
+          created_at: string | null;
           workspace_id: string | null;
-          created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["cidades"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["cidades"]["Insert"]>;
+        Insert: {
+          id?: string;
+          nome: string;
+          ativo?: boolean | null;
+          created_at?: string | null;
+          workspace_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          ativo?: boolean | null;
+          created_at?: string | null;
+          workspace_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cidades_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      clientes: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          nome: string;
+          cpf_cnpj: string | null;
+          telefone: string | null;
+          email: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          cpf_cnpj?: string | null;
+          telefone?: string | null;
+          email?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          cpf_cnpj?: string | null;
+          telefone?: string | null;
+          email?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clientes_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      config: {
+        Row: {
+          id: string;
+          created_at: string;
+          updated_at: string;
+          workspace_id: string | null;
+          analise_credito_horas: number;
+          analise_credito_alerta_horas: number;
+          documentacao_alerta_dias: number;
+          documentacao_critico_dias: number;
+          projeto_arquitetonico_dias: number;
+          projeto_arquitetonico_alerta: number;
+          projeto_complementar_dias: number;
+          projeto_complementar_alerta: number;
+          solicitacao_eng_alerta_dias: number;
+          vistoria_eng_caixa_dias: number;
+          laudo_eng_caixa_dias: number;
+          laudo_apos_solicitada_dias: number;
+          conformidade_dias: number;
+          conformidade_alerta_dias: number;
+          contrato_apos_conforme_dias: number;
+          pls_intervalo_dias: number;
+          pls_alerta_dias: number;
+          pagamento_apos_laudo_dias: number;
+          pagamento_apos_laudo_alerta: number;
+          pagamento_dias_uteis: number;
+          pagamento_alerta_dias_uteis: number;
+          servico_sem_movimentacao_dias: number;
+          recebimento_pendente_alerta_dias: number;
+          recebimento_pendente_critico_dias: number;
+          obra_sem_movimentacao_dias: number;
+          caixa_minimo: number | null;
+        };
+        Insert: {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+          analise_credito_horas?: number;
+          analise_credito_alerta_horas?: number;
+          documentacao_alerta_dias?: number;
+          documentacao_critico_dias?: number;
+          projeto_arquitetonico_dias?: number;
+          projeto_arquitetonico_alerta?: number;
+          projeto_complementar_dias?: number;
+          projeto_complementar_alerta?: number;
+          solicitacao_eng_alerta_dias?: number;
+          vistoria_eng_caixa_dias?: number;
+          laudo_eng_caixa_dias?: number;
+          laudo_apos_solicitada_dias?: number;
+          conformidade_dias?: number;
+          conformidade_alerta_dias?: number;
+          contrato_apos_conforme_dias?: number;
+          pls_intervalo_dias?: number;
+          pls_alerta_dias?: number;
+          pagamento_apos_laudo_dias?: number;
+          pagamento_apos_laudo_alerta?: number;
+          pagamento_dias_uteis?: number;
+          pagamento_alerta_dias_uteis?: number;
+          servico_sem_movimentacao_dias?: number;
+          recebimento_pendente_alerta_dias?: number;
+          recebimento_pendente_critico_dias?: number;
+          obra_sem_movimentacao_dias?: number;
+          caixa_minimo?: number | null;
+        };
+        Update: {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+          analise_credito_horas?: number;
+          analise_credito_alerta_horas?: number;
+          documentacao_alerta_dias?: number;
+          documentacao_critico_dias?: number;
+          projeto_arquitetonico_dias?: number;
+          projeto_arquitetonico_alerta?: number;
+          projeto_complementar_dias?: number;
+          projeto_complementar_alerta?: number;
+          solicitacao_eng_alerta_dias?: number;
+          vistoria_eng_caixa_dias?: number;
+          laudo_eng_caixa_dias?: number;
+          laudo_apos_solicitada_dias?: number;
+          conformidade_dias?: number;
+          conformidade_alerta_dias?: number;
+          contrato_apos_conforme_dias?: number;
+          pls_intervalo_dias?: number;
+          pls_alerta_dias?: number;
+          pagamento_apos_laudo_dias?: number;
+          pagamento_apos_laudo_alerta?: number;
+          pagamento_dias_uteis?: number;
+          pagamento_alerta_dias_uteis?: number;
+          servico_sem_movimentacao_dias?: number;
+          recebimento_pendente_alerta_dias?: number;
+          recebimento_pendente_critico_dias?: number;
+          obra_sem_movimentacao_dias?: number;
+          caixa_minimo?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "config_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contas_bancarias: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          nome: string;
+          ativo: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contas_bancarias_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      correspondentes: {
+        Row: {
+          id: string;
+          nome: string;
+          contato: string | null;
+          banco: string | null;
+          ativo: boolean;
+          obs: string | null;
+          created_at: string;
+          agencia: string | null;
+          email: string | null;
+          cidade: string | null;
+          workspace_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          contato?: string | null;
+          banco?: string | null;
+          ativo?: boolean;
+          obs?: string | null;
+          created_at?: string;
+          agencia?: string | null;
+          email?: string | null;
+          cidade?: string | null;
+          workspace_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          contato?: string | null;
+          banco?: string | null;
+          ativo?: boolean;
+          obs?: string | null;
+          created_at?: string;
+          agencia?: string | null;
+          email?: string | null;
+          cidade?: string | null;
+          workspace_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "correspondentes_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       corretores: {
         Row: {
@@ -132,125 +414,1314 @@ export type Database = {
           nome: string;
           telefone: string | null;
           email: string | null;
-          ativo: boolean;
+          ativo: boolean | null;
+          created_at: string | null;
           workspace_id: string | null;
-          created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["corretores"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["corretores"]["Insert"]>;
+        Insert: {
+          id?: string;
+          nome: string;
+          telefone?: string | null;
+          email?: string | null;
+          ativo?: boolean | null;
+          created_at?: string | null;
+          workspace_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          telefone?: string | null;
+          email?: string | null;
+          ativo?: boolean | null;
+          created_at?: string | null;
+          workspace_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "corretores_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      correspondentes: {
+      document_storage_sync: {
         Row: {
           id: string;
-          nome: string;
-          agencia: string | null;
-          telefone: string | null;
-          email: string | null;
-          ativo: boolean;
-          workspace_id: string | null;
-          created_at: string;
-          created_by: string | null;
-        };
-        Insert: Omit<Database["public"]["Tables"]["correspondentes"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["correspondentes"]["Insert"]>;
-      };
-      clientes: {
-        Row: {
-          id: string;
-          nome: string;
-          cpf_cnpj: string | null;
-          telefone: string | null;
-          email: string | null;
-          workspace_id: string | null;
+          workspace_id: string;
+          documento_id: string;
+          provider: string;
+          external_file_id: string | null;
+          external_folder_id: string | null;
+          external_url: string | null;
+          nome_original: string | null;
+          nome_padronizado: string | null;
+          sync_status: string;
+          ultima_sincronizacao: string | null;
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["clientes"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["clientes"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          documento_id: string;
+          provider: string;
+          external_file_id?: string | null;
+          external_folder_id?: string | null;
+          external_url?: string | null;
+          nome_original?: string | null;
+          nome_padronizado?: string | null;
+          sync_status?: string;
+          ultima_sincronizacao?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          documento_id?: string;
+          provider?: string;
+          external_file_id?: string | null;
+          external_folder_id?: string | null;
+          external_url?: string | null;
+          nome_original?: string | null;
+          nome_padronizado?: string | null;
+          sync_status?: string;
+          ultima_sincronizacao?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_storage_sync_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "document_storage_sync_documento_id_fkey";
+            columns: ["documento_id"];
+            isOneToOne: false;
+            referencedRelation: "documentos";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      catalogo_servicos: {
+      documentos: {
         Row: {
           id: string;
-          nome: string;
-          categoria: string | null;
-          categoria_id: string | null;
-          template_padrao_id: string | null;
-          descricao: string | null;
-          tarefas_padrao: Json;
-          fases_execucao: Json;
-          ativo: boolean;
-          workspace_id: string | null;
+          lead_id: string | null;
+          obra_id: string | null;
+          secao: string;
+          tipo_doc: string;
+          nome_arquivo: string;
+          tamanho_bytes: number | null;
+          mime_type: string | null;
+          storage_path: string;
           created_at: string;
-          updated_at: string;
+          usuario_id: string | null;
+          ativo: boolean | null;
+          workspace_id: string | null;
+          servico_id: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["catalogo_servicos"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["catalogo_servicos"]["Insert"]>;
+        Insert: {
+          id?: string;
+          lead_id?: string | null;
+          obra_id?: string | null;
+          secao: string;
+          tipo_doc: string;
+          nome_arquivo: string;
+          tamanho_bytes?: number | null;
+          mime_type?: string | null;
+          storage_path: string;
+          created_at?: string;
+          usuario_id?: string | null;
+          ativo?: boolean | null;
+          workspace_id?: string | null;
+          servico_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          lead_id?: string | null;
+          obra_id?: string | null;
+          secao?: string;
+          tipo_doc?: string;
+          nome_arquivo?: string;
+          tamanho_bytes?: number | null;
+          mime_type?: string | null;
+          storage_path?: string;
+          created_at?: string;
+          usuario_id?: string | null;
+          ativo?: boolean | null;
+          workspace_id?: string | null;
+          servico_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documentos_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_usuario_id_fkey";
+            columns: ["usuario_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_servico_id_fkey";
+            columns: ["servico_id"];
+            isOneToOne: false;
+            referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      categorias_servico: {
+      entity_storage_folders: {
         Row: {
           id: string;
-          nome: string;
-          ordem: number;
-          ativo: boolean;
-          workspace_id: string | null;
+          workspace_id: string;
+          provider: string;
+          chave: string;
+          external_folder_id: string;
+          nome_pasta: string;
+          entidade_tipo: string | null;
+          entidade_id: string | null;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["categorias_servico"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["categorias_servico"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          provider: string;
+          chave: string;
+          external_folder_id: string;
+          nome_pasta: string;
+          entidade_tipo?: string | null;
+          entidade_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          provider?: string;
+          chave?: string;
+          external_folder_id?: string;
+          nome_pasta?: string;
+          entidade_tipo?: string | null;
+          entidade_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "entity_storage_folders_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      templates_servico: {
+      historico: {
         Row: {
           id: string;
-          nome: string;
-          descricao: string | null;
-          fases_execucao: Json;
-          tarefas_padrao: Json;
-          ativo: boolean;
-          workspace_id: string | null;
+          lead_id: string | null;
+          obra_id: string | null;
+          tipo: string;
+          acao: string;
+          usuario_id: string | null;
+          usuario_nome: string;
+          setor: string | null;
+          etapa: string | null;
           created_at: string;
-          updated_at: string;
+          workspace_id: string | null;
+          servico_id: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["templates_servico"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["templates_servico"]["Insert"]>;
+        Insert: {
+          id?: string;
+          lead_id?: string | null;
+          obra_id?: string | null;
+          tipo: string;
+          acao: string;
+          usuario_id?: string | null;
+          usuario_nome?: string;
+          setor?: string | null;
+          etapa?: string | null;
+          created_at?: string;
+          workspace_id?: string | null;
+          servico_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          lead_id?: string | null;
+          obra_id?: string | null;
+          tipo?: string;
+          acao?: string;
+          usuario_id?: string | null;
+          usuario_nome?: string;
+          setor?: string | null;
+          etapa?: string | null;
+          created_at?: string;
+          workspace_id?: string | null;
+          servico_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "historico_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "historico_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "historico_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "historico_servico_id_fkey";
+            columns: ["servico_id"];
+            isOneToOne: false;
+            referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       indicadores: {
         Row: {
           id: string;
+          workspace_id: string | null;
           nome: string;
           telefone: string | null;
           email: string | null;
           tipo: string | null;
           ativo: boolean;
-          workspace_id: string | null;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["indicadores"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["indicadores"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          telefone?: string | null;
+          email?: string | null;
+          tipo?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          telefone?: string | null;
+          email?: string | null;
+          tipo?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "indicadores_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      servicos: {
+      integracoes: {
         Row: {
           id: string;
-          cliente_id: string;
-          catalogo_servico_id: string | null;
-          etapa: string;
-          status_execucao: string;
-          valor_proposta: number | null;
-          indicador_id: string | null;
-          indicador_pct: number | null;
-          responsavel_id: string | null;
-          anotacoes: string | null;
-          tarefas: Json;
-          fase_execucao_id: string | null;
-          template_id: string | null;
-          proposta_id: string | null;
-          composicao_custos: Json;
-          cronograma_financeiro: Json;
+          codigo: string;
+          nome: string;
+          descricao: string | null;
+          ativo: boolean;
+          created_at: string;
+          provider: string | null;
+          categoria: string | null;
+          tipo_acesso: string;
+        };
+        Insert: {
+          id?: string;
+          codigo: string;
+          nome: string;
+          descricao?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          provider?: string | null;
+          categoria?: string | null;
+          tipo_acesso?: string;
+        };
+        Update: {
+          id?: string;
+          codigo?: string;
+          nome?: string;
+          descricao?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          provider?: string | null;
+          categoria?: string | null;
+          tipo_acesso?: string;
+        };
+        Relationships: [
+        ];
+      };
+      lancamentos: {
+        Row: {
+          id: string;
+          descricao: string;
+          valor: number;
+          tipo: string;
+          data: string;
+          obs: string | null;
+          obra_id: string | null;
+          user_id: string | null;
+          created_at: string;
+          grupo: string | null;
+          data_vencimento: string | null;
+          data_confirmacao: string | null;
+          forma_pagamento: string | null;
+          status_pagamento: string | null;
+          parcela_num: number | null;
+          parcela_total: number | null;
+          categoria: string | null;
           workspace_id: string | null;
+          conta_bancaria_id: string | null;
+          servico_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          descricao: string;
+          valor: number;
+          tipo: string;
+          data: string;
+          obs?: string | null;
+          obra_id?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+          grupo?: string | null;
+          data_vencimento?: string | null;
+          data_confirmacao?: string | null;
+          forma_pagamento?: string | null;
+          status_pagamento?: string | null;
+          parcela_num?: number | null;
+          parcela_total?: number | null;
+          categoria?: string | null;
+          workspace_id?: string | null;
+          conta_bancaria_id?: string | null;
+          servico_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          descricao?: string;
+          valor?: number;
+          tipo?: string;
+          data?: string;
+          obs?: string | null;
+          obra_id?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+          grupo?: string | null;
+          data_vencimento?: string | null;
+          data_confirmacao?: string | null;
+          forma_pagamento?: string | null;
+          status_pagamento?: string | null;
+          parcela_num?: number | null;
+          parcela_total?: number | null;
+          categoria?: string | null;
+          workspace_id?: string | null;
+          conta_bancaria_id?: string | null;
+          servico_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamentos_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamentos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamentos_conta_bancaria_id_fkey";
+            columns: ["conta_bancaria_id"];
+            isOneToOne: false;
+            referencedRelation: "contas_bancarias";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lancamentos_servico_id_fkey";
+            columns: ["servico_id"];
+            isOneToOne: false;
+            referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lead_log: {
+        Row: {
+          id: string;
+          lead_id: string;
+          etapa: string;
+          obs: string | null;
+          user_id: string | null;
+          created_at: string;
+          dados_extras: Json | null;
+        };
+        Insert: {
+          id?: string;
+          lead_id: string;
+          etapa: string;
+          obs?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+          dados_extras?: Json | null;
+        };
+        Update: {
+          id?: string;
+          lead_id?: string;
+          etapa?: string;
+          obs?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+          dados_extras?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lead_log_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lead_log_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      leads: {
+        Row: {
+          id: string;
+          nome: string;
+          cpf: string | null;
+          telefone: string | null;
+          cidade: string | null;
+          origem: string | null;
+          tipo_renda: string | null;
+          modalidade: string | null;
+          renda_bruta: number | null;
+          valor_caixa: number | null;
+          valor_venda: number | null;
+          valor_subsidio: number | null;
+          com_conjuge: boolean | null;
+          dependente: boolean | null;
+          fgts_3anos: boolean | null;
+          etapa: string;
+          obs: string | null;
+          pls: string | null;
+          data_contato: string | null;
+          data_reuniao: string | null;
+          local_reuniao: string | null;
+          data_analise: string | null;
+          correspondente_id: string | null;
+          responsavel_id: string | null;
+          created_at: string;
+          updated_at: string;
+          email: string | null;
+          nascimento: string | null;
+          indicado_por: string | null;
+          corretor: string | null;
+          tamanho_imovel: string | null;
+          com_muro: string | null;
+          valor_lote: number | null;
+          valor_financiamento: number | null;
+          origem_recurso: string | null;
+          enviado_para_obras: boolean | null;
+          data_envio_obras: string | null;
+          corretor_id: string | null;
+          workspace_id: string | null;
+          recursos_proprios: number | null;
+          cliente_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          cpf?: string | null;
+          telefone?: string | null;
+          cidade?: string | null;
+          origem?: string | null;
+          tipo_renda?: string | null;
+          modalidade?: string | null;
+          renda_bruta?: number | null;
+          valor_caixa?: number | null;
+          valor_venda?: number | null;
+          valor_subsidio?: number | null;
+          com_conjuge?: boolean | null;
+          dependente?: boolean | null;
+          fgts_3anos?: boolean | null;
+          etapa?: string;
+          obs?: string | null;
+          pls?: string | null;
+          data_contato?: string | null;
+          data_reuniao?: string | null;
+          local_reuniao?: string | null;
+          data_analise?: string | null;
+          correspondente_id?: string | null;
+          responsavel_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          email?: string | null;
+          nascimento?: string | null;
+          indicado_por?: string | null;
+          corretor?: string | null;
+          tamanho_imovel?: string | null;
+          com_muro?: string | null;
+          valor_lote?: number | null;
+          valor_financiamento?: number | null;
+          origem_recurso?: string | null;
+          enviado_para_obras?: boolean | null;
+          data_envio_obras?: string | null;
+          corretor_id?: string | null;
+          workspace_id?: string | null;
+          recursos_proprios?: number | null;
+          cliente_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          cpf?: string | null;
+          telefone?: string | null;
+          cidade?: string | null;
+          origem?: string | null;
+          tipo_renda?: string | null;
+          modalidade?: string | null;
+          renda_bruta?: number | null;
+          valor_caixa?: number | null;
+          valor_venda?: number | null;
+          valor_subsidio?: number | null;
+          com_conjuge?: boolean | null;
+          dependente?: boolean | null;
+          fgts_3anos?: boolean | null;
+          etapa?: string;
+          obs?: string | null;
+          pls?: string | null;
+          data_contato?: string | null;
+          data_reuniao?: string | null;
+          local_reuniao?: string | null;
+          data_analise?: string | null;
+          correspondente_id?: string | null;
+          responsavel_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          email?: string | null;
+          nascimento?: string | null;
+          indicado_por?: string | null;
+          corretor?: string | null;
+          tamanho_imovel?: string | null;
+          com_muro?: string | null;
+          valor_lote?: number | null;
+          valor_financiamento?: number | null;
+          origem_recurso?: string | null;
+          enviado_para_obras?: boolean | null;
+          data_envio_obras?: string | null;
+          corretor_id?: string | null;
+          workspace_id?: string | null;
+          recursos_proprios?: number | null;
+          cliente_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leads_correspondente_id_fkey";
+            columns: ["correspondente_id"];
+            isOneToOne: false;
+            referencedRelation: "correspondentes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      medicoes: {
+        Row: {
+          id: string;
+          obra_id: string;
+          numero_medicao: number | null;
+          valor: number;
+          status: string;
+          data_envio: string | null;
+          data_vencimento: string | null;
+          obs: string | null;
+          created_at: string;
+          updated_at: string;
+          nome: string | null;
+          pct_solicitada: number | null;
+          pct_liberada: number | null;
+          valor_liberado: number | null;
+          data_envio_caixa: string | null;
+          data_laudo: string | null;
+          data_liberacao: string | null;
+          historico: Json | null;
+        };
+        Insert: {
+          id?: string;
+          obra_id: string;
+          numero_medicao?: number | null;
+          valor?: number;
+          status?: string;
+          data_envio?: string | null;
+          data_vencimento?: string | null;
+          obs?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          nome?: string | null;
+          pct_solicitada?: number | null;
+          pct_liberada?: number | null;
+          valor_liberado?: number | null;
+          data_envio_caixa?: string | null;
+          data_laudo?: string | null;
+          data_liberacao?: string | null;
+          historico?: Json | null;
+        };
+        Update: {
+          id?: string;
+          obra_id?: string;
+          numero_medicao?: number | null;
+          valor?: number;
+          status?: string;
+          data_envio?: string | null;
+          data_vencimento?: string | null;
+          obs?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          nome?: string | null;
+          pct_solicitada?: number | null;
+          pct_liberada?: number | null;
+          valor_liberado?: number | null;
+          data_envio_caixa?: string | null;
+          data_laudo?: string | null;
+          data_liberacao?: string | null;
+          historico?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicoes_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      metas_dashboard: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          indicador: string;
+          periodo: string;
+          valor_meta: number;
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["servicos"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["servicos"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          indicador: string;
+          periodo: string;
+          valor_meta?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          indicador?: string;
+          periodo?: string;
+          valor_meta?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "metas_dashboard_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      obra_log: {
+        Row: {
+          id: string;
+          obra_id: string;
+          etapa: string;
+          obs: string | null;
+          user_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          obra_id: string;
+          etapa: string;
+          obs?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          obra_id?: string;
+          etapa?: string;
+          obs?: string | null;
+          user_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "obra_log_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_log_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      obras: {
+        Row: {
+          id: string;
+          cliente: string;
+          cpf: string | null;
+          telefone: string | null;
+          cidade: string | null;
+          modalidade: string | null;
+          engenheiro: string | null;
+          pls: string | null;
+          renda_bruta: number | null;
+          valor_caixa: number | null;
+          valor_venda: number | null;
+          valor_subsidio: number | null;
+          etapa: string;
+          obs: string | null;
+          data_inicio: string | null;
+          prazo_conclusao: string | null;
+          correspondente_id: string | null;
+          lead_id: string | null;
+          responsavel_id: string | null;
+          created_at: string;
+          updated_at: string;
+          projeto: Json | null;
+          licencas: Json | null;
+          eng_caixa: Json | null;
+          conformidade: Json | null;
+          nome: string | null;
+          email: string | null;
+          nascimento: string | null;
+          tipo_renda: string | null;
+          dependente: boolean | null;
+          fgts_3anos: boolean | null;
+          com_muro: string | null;
+          tamanho_imovel: string | null;
+          valor_lote: number | null;
+          valor_financiamento: number | null;
+          com_conjuge: boolean | null;
+          origem: string | null;
+          corretor: string | null;
+          corretor_id: string | null;
+          indicado_por: string | null;
+          origem_recurso: string | null;
+          data_contato: string | null;
+          data_reuniao: string | null;
+          endereco: string | null;
+          valor_obra: number | null;
+          responsavel_comercial_id: string | null;
+          anotacoes_comercial: string | null;
+          data_assinatura: string | null;
+          previsao_termino: string | null;
+          progresso: number | null;
+          workspace_id: string | null;
+          recursos_proprios: number | null;
+          lucro_previsto_pct: number | null;
+          composicao_custos: Json | null;
+          cronograma_financeiro: Json | null;
+          cliente_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          cliente: string;
+          cpf?: string | null;
+          telefone?: string | null;
+          cidade?: string | null;
+          modalidade?: string | null;
+          engenheiro?: string | null;
+          pls?: string | null;
+          renda_bruta?: number | null;
+          valor_caixa?: number | null;
+          valor_venda?: number | null;
+          valor_subsidio?: number | null;
+          etapa?: string;
+          obs?: string | null;
+          data_inicio?: string | null;
+          prazo_conclusao?: string | null;
+          correspondente_id?: string | null;
+          lead_id?: string | null;
+          responsavel_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          projeto?: Json | null;
+          licencas?: Json | null;
+          eng_caixa?: Json | null;
+          conformidade?: Json | null;
+          nome?: string | null;
+          email?: string | null;
+          nascimento?: string | null;
+          tipo_renda?: string | null;
+          dependente?: boolean | null;
+          fgts_3anos?: boolean | null;
+          com_muro?: string | null;
+          tamanho_imovel?: string | null;
+          valor_lote?: number | null;
+          valor_financiamento?: number | null;
+          com_conjuge?: boolean | null;
+          origem?: string | null;
+          corretor?: string | null;
+          corretor_id?: string | null;
+          indicado_por?: string | null;
+          origem_recurso?: string | null;
+          data_contato?: string | null;
+          data_reuniao?: string | null;
+          endereco?: string | null;
+          valor_obra?: number | null;
+          responsavel_comercial_id?: string | null;
+          anotacoes_comercial?: string | null;
+          data_assinatura?: string | null;
+          previsao_termino?: string | null;
+          progresso?: number | null;
+          workspace_id?: string | null;
+          recursos_proprios?: number | null;
+          lucro_previsto_pct?: number | null;
+          composicao_custos?: Json | null;
+          cronograma_financeiro?: Json | null;
+          cliente_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          cliente?: string;
+          cpf?: string | null;
+          telefone?: string | null;
+          cidade?: string | null;
+          modalidade?: string | null;
+          engenheiro?: string | null;
+          pls?: string | null;
+          renda_bruta?: number | null;
+          valor_caixa?: number | null;
+          valor_venda?: number | null;
+          valor_subsidio?: number | null;
+          etapa?: string;
+          obs?: string | null;
+          data_inicio?: string | null;
+          prazo_conclusao?: string | null;
+          correspondente_id?: string | null;
+          lead_id?: string | null;
+          responsavel_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          projeto?: Json | null;
+          licencas?: Json | null;
+          eng_caixa?: Json | null;
+          conformidade?: Json | null;
+          nome?: string | null;
+          email?: string | null;
+          nascimento?: string | null;
+          tipo_renda?: string | null;
+          dependente?: boolean | null;
+          fgts_3anos?: boolean | null;
+          com_muro?: string | null;
+          tamanho_imovel?: string | null;
+          valor_lote?: number | null;
+          valor_financiamento?: number | null;
+          com_conjuge?: boolean | null;
+          origem?: string | null;
+          corretor?: string | null;
+          corretor_id?: string | null;
+          indicado_por?: string | null;
+          origem_recurso?: string | null;
+          data_contato?: string | null;
+          data_reuniao?: string | null;
+          endereco?: string | null;
+          valor_obra?: number | null;
+          responsavel_comercial_id?: string | null;
+          anotacoes_comercial?: string | null;
+          data_assinatura?: string | null;
+          previsao_termino?: string | null;
+          progresso?: number | null;
+          workspace_id?: string | null;
+          recursos_proprios?: number | null;
+          lucro_previsto_pct?: number | null;
+          composicao_custos?: Json | null;
+          cronograma_financeiro?: Json | null;
+          cliente_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "obras_correspondente_id_fkey";
+            columns: ["correspondente_id"];
+            isOneToOne: false;
+            referencedRelation: "correspondentes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obras_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      permissoes_cargo: {
+        Row: {
+          id: string;
+          cargo_id: string;
+          setor: string;
+          pode_visualizar: boolean;
+          pode_criar: boolean;
+          pode_editar: boolean;
+          pode_excluir: boolean;
+        };
+        Insert: {
+          id?: string;
+          cargo_id: string;
+          setor: string;
+          pode_visualizar?: boolean;
+          pode_criar?: boolean;
+          pode_editar?: boolean;
+          pode_excluir?: boolean;
+        };
+        Update: {
+          id?: string;
+          cargo_id?: string;
+          setor?: string;
+          pode_visualizar?: boolean;
+          pode_criar?: boolean;
+          pode_editar?: boolean;
+          pode_excluir?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "permissoes_cargo_cargo_id_fkey";
+            columns: ["cargo_id"];
+            isOneToOne: false;
+            referencedRelation: "cargos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plano_integracoes: {
+        Row: {
+          plano_id: string;
+          integracao_id: string;
+          disponivel: boolean;
+        };
+        Insert: {
+          plano_id: string;
+          integracao_id: string;
+          disponivel?: boolean;
+        };
+        Update: {
+          plano_id?: string;
+          integracao_id?: string;
+          disponivel?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plano_integracoes_plano_id_fkey";
+            columns: ["plano_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plano_integracoes_integracao_id_fkey";
+            columns: ["integracao_id"];
+            isOneToOne: false;
+            referencedRelation: "integracoes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      planos: {
+        Row: {
+          id: string;
+          codigo: string;
+          nome: string;
+          created_at: string;
+          storage_limit_mb: number | null;
+        };
+        Insert: {
+          id?: string;
+          codigo: string;
+          nome: string;
+          created_at?: string;
+          storage_limit_mb?: number | null;
+        };
+        Update: {
+          id?: string;
+          codigo?: string;
+          nome?: string;
+          created_at?: string;
+          storage_limit_mb?: number | null;
+        };
+        Relationships: [
+        ];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          nome: string | null;
+          cargo: string | null;
+          setor: string | null;
+          ativo: boolean;
+          avatar_url: string | null;
+          created_at: string;
+          updated_at: string;
+          workspace_id: string | null;
+          setores: (string)[] | null;
+          cargo_id: string | null;
+        };
+        Insert: {
+          id: string;
+          nome?: string | null;
+          cargo?: string | null;
+          setor?: string | null;
+          ativo?: boolean;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+          setores?: (string)[] | null;
+          cargo_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          nome?: string | null;
+          cargo?: string | null;
+          setor?: string | null;
+          ativo?: boolean;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          workspace_id?: string | null;
+          setores?: (string)[] | null;
+          cargo_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profiles_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profiles_cargo_id_fkey";
+            columns: ["cargo_id"];
+            isOneToOne: false;
+            referencedRelation: "cargos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recebimentos: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          obra_id: string;
+          origem_tipo: string;
+          medicao_id: string | null;
+          lancamento_id: string | null;
+          valor: number;
+          data: string;
+          forma_pagamento: string | null;
+          obs: string | null;
+          created_at: string;
+          created_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          obra_id: string;
+          origem_tipo: string;
+          medicao_id?: string | null;
+          lancamento_id?: string | null;
+          valor: number;
+          data: string;
+          forma_pagamento?: string | null;
+          obs?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          obra_id?: string;
+          origem_tipo?: string;
+          medicao_id?: string | null;
+          lancamento_id?: string | null;
+          valor?: number;
+          data?: string;
+          forma_pagamento?: string | null;
+          obs?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recebimentos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_medicao_id_fkey";
+            columns: ["medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_lancamento_id_fkey";
+            columns: ["lancamento_id"];
+            isOneToOne: false;
+            referencedRelation: "lancamentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      saas_admins: {
+        Row: {
+          id: string;
+          user_id: string;
+          nome: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          nome?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          nome?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+        ];
       };
       servico_log: {
         Row: {
@@ -261,214 +1732,494 @@ export type Database = {
           criado_em: string;
           criado_por: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["servico_log"]["Row"], "id" | "criado_em">;
-        Update: never;
-      };
-      contas_bancarias: {
-        Row: {
-          id: string;
-          nome: string;
-          ativo: boolean;
-          workspace_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: Omit<Database["public"]["Tables"]["contas_bancarias"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["contas_bancarias"]["Insert"]>;
-      };
-      obras: {
-        Row: {
-          id: string;
-          lead_id: string | null;
-          nome: string;
-          cpf: string | null;
-          telefone: string | null;
-          email: string | null;
-          nascimento: string | null;
-          cidade: string | null;
-          modalidade: string | null;
-          endereco: string | null;
-          engenheiro: string | null;
-          correspondente_id: string | null;
-          corretor_id: string | null;
-          cliente_id: string | null;
-          tamanho_imovel: string | null;
-          com_muro: string | null;
-          valor_obra: number | null;
-          valor_caixa: number | null;
-          valor_venda: number | null;
-          valor_lote: number | null;
-          valor_subsidio: number | null;
-          valor_financiamento: number | null;
-          recursos_proprios: number | null;
-          lucro_previsto_pct: number | null;
-          renda_bruta: number | null;
-          tipo_renda: string | null;
-          dependente: boolean;
-          fgts_3anos: boolean;
-          responsavel_comercial_id: string | null;
-          data_contato: string | null;
-          data_reuniao: string | null;
-          anotacoes_comercial: string | null;
-          data_assinatura: string | null;
-          previsao_termino: string | null;
+        Insert: {
+          id?: string;
+          servico_id: string;
           etapa: string;
-          progresso: number;
-          projeto: Json;
-          licencas: Json;
-          eng_caixa: Json;
-          conformidade: Json;
-          composicao_custos: Json | null;
-          cronograma_financeiro: Json | null;
-          workspace_id: string | null;
-          created_at: string;
-          updated_at: string;
+          dados_extras?: Json | null;
+          criado_em?: string;
+          criado_por?: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["obras"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["obras"]["Insert"]>;
+        Update: {
+          id?: string;
+          servico_id?: string;
+          etapa?: string;
+          dados_extras?: Json | null;
+          criado_em?: string;
+          criado_por?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "servico_log_servico_id_fkey";
+            columns: ["servico_id"];
+            isOneToOne: false;
+            referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servico_log_criado_por_fkey";
+            columns: ["criado_por"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      obra_log: {
+      servicos: {
         Row: {
           id: string;
-          obra_id: string;
+          workspace_id: string | null;
+          cliente_id: string;
+          catalogo_servico_id: string | null;
           etapa: string;
-          criado_em: string;
-          criado_por: string | null;
+          valor_proposta: number | null;
+          indicador_id: string | null;
+          indicador_pct: number | null;
+          responsavel_id: string | null;
+          anotacoes: string | null;
+          tarefas: Json;
+          created_at: string;
+          updated_at: string;
+          fase_execucao_id: string | null;
+          template_id: string | null;
+          proposta_id: string | null;
+          status_execucao: string;
+          composicao_custos: Json;
+          cronograma_financeiro: Json;
         };
-        Insert: Omit<Database["public"]["Tables"]["obra_log"]["Row"], "id" | "criado_em">;
-        Update: never;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          cliente_id: string;
+          catalogo_servico_id?: string | null;
+          etapa?: string;
+          valor_proposta?: number | null;
+          indicador_id?: string | null;
+          indicador_pct?: number | null;
+          responsavel_id?: string | null;
+          anotacoes?: string | null;
+          tarefas: Json;
+          created_at?: string;
+          updated_at?: string;
+          fase_execucao_id?: string | null;
+          template_id?: string | null;
+          proposta_id?: string | null;
+          status_execucao?: string;
+          composicao_custos: Json;
+          cronograma_financeiro: Json;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          cliente_id?: string;
+          catalogo_servico_id?: string | null;
+          etapa?: string;
+          valor_proposta?: number | null;
+          indicador_id?: string | null;
+          indicador_pct?: number | null;
+          responsavel_id?: string | null;
+          anotacoes?: string | null;
+          tarefas?: Json;
+          created_at?: string;
+          updated_at?: string;
+          fase_execucao_id?: string | null;
+          template_id?: string | null;
+          proposta_id?: string | null;
+          status_execucao?: string;
+          composicao_custos?: Json;
+          cronograma_financeiro?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "servicos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servicos_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servicos_catalogo_servico_id_fkey";
+            columns: ["catalogo_servico_id"];
+            isOneToOne: false;
+            referencedRelation: "catalogo_servicos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servicos_indicador_id_fkey";
+            columns: ["indicador_id"];
+            isOneToOne: false;
+            referencedRelation: "indicadores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servicos_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "servicos_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "templates_servico";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      medicoes: {
+      subscriptions: {
         Row: {
           id: string;
-          obra_id: string;
+          workspace_id: string;
+          plan_id: string;
+          gateway_provider: string;
+          gateway_customer_id: string | null;
+          gateway_subscription_id: string | null;
+          status: string;
+          trial_start: string | null;
+          subscription_start: string | null;
+          next_billing_date: string | null;
+          canceled_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          plan_id: string;
+          gateway_provider: string;
+          gateway_customer_id?: string | null;
+          gateway_subscription_id?: string | null;
+          status?: string;
+          trial_start?: string | null;
+          subscription_start?: string | null;
+          next_billing_date?: string | null;
+          canceled_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          plan_id?: string;
+          gateway_provider?: string;
+          gateway_customer_id?: string | null;
+          gateway_subscription_id?: string | null;
+          status?: string;
+          trial_start?: string | null;
+          subscription_start?: string | null;
+          next_billing_date?: string | null;
+          canceled_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      templates_servico: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
           nome: string;
-          pct_solicitada: number | null;
-          pct_liberada: number | null;
-          valor_liberado: number | null;
-          status: "a_solicitar" | "solicitada" | "laudo_emitido" | "paga";
-          data_envio_caixa: string | null;
-          data_laudo: string | null;
-          data_liberacao: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: Omit<Database["public"]["Tables"]["medicoes"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["medicoes"]["Insert"]>;
-      };
-      lancamentos: {
-        Row: {
-          id: string;
-          obra_id: string | null;
-          servico_id: string | null;
-          tipo: "entrada" | "saida";
-          categoria: string;
-          grupo: string | null;
-          descricao: string;
-          valor: number;
-          data: string;
-          data_vencimento: string | null;
-          data_confirmacao: string | null;
-          forma_pagamento: string | null;
-          status_pagamento: "pendente" | "pago" | "vencido";
-          parcela_num: number | null;
-          parcela_total: number | null;
-          conta_bancaria_id: string | null;
-          obs: string | null;
-          workspace_id: string | null;
-          created_at: string;
-          created_by: string | null;
-        };
-        Insert: Omit<Database["public"]["Tables"]["lancamentos"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["lancamentos"]["Insert"]>;
-      };
-      recebimentos: {
-        Row: {
-          id: string;
-          workspace_id: string | null;
-          obra_id: string;
-          origem_tipo: "medicao" | "recursos_proprios";
-          medicao_id: string | null;
-          lancamento_id: string | null;
-          valor: number;
-          data: string;
-          forma_pagamento: string | null;
-          obs: string | null;
-          created_at: string;
-          created_by: string | null;
-        };
-        Insert: Omit<Database["public"]["Tables"]["recebimentos"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["recebimentos"]["Insert"]>;
-      };
-      documentos: {
-        Row: {
-          id: string;
-          lead_id: string | null;
-          obra_id: string | null;
-          servico_id: string | null;
-          secao: string;
-          tipo_doc: string;
-          nome_arquivo: string;
-          tamanho_bytes: number | null;
-          mime_type: string | null;
-          storage_path: string;
-          usuario_id: string | null;
+          descricao: string | null;
+          fases_execucao: Json;
+          tarefas_padrao: Json;
           ativo: boolean;
-          workspace_id: string | null;
-          created_at: string;
-        };
-        Insert: Omit<Database["public"]["Tables"]["documentos"]["Row"], "id" | "created_at">;
-        Update: Partial<Database["public"]["Tables"]["documentos"]["Insert"]>;
-      };
-      config: {
-        Row: {
-          id: string;
-          prazo_analise_credito: number;
-          prazo_doc_parada: number;
-          prazo_projeto_atrasado: number;
-          prazo_pls_sem_retorno: number;
-          prazo_pls_intervalo: number;
-          prazo_laudo_atraso: number;
-          prazo_previsao_termino: number;
-          prazo_pagamento_vencido: number;
-          prazo_contrato_parado: number;
-          prazo_visita_tecnica: number;
-          prazo_reuniao_sem_retorno: number;
-          prazo_docs_incompletos: number;
-          prazo_sem_atividade_lead: number;
-          prazo_sem_atividade_obra: number;
-          prazo_medicao_pendente: number;
-          prazo_etapa_longa: number;
-          prazo_doc_obra_parada: number;
-          prazo_vistoria_atraso: number;
-          prazo_habite_se: number;
-          prazo_registro_atraso: number;
-          prazo_pos_entrega: number;
-          workspace_id: string | null;
           created_at: string;
           updated_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["config"]["Row"], "id" | "created_at" | "updated_at">;
-        Update: Partial<Database["public"]["Tables"]["config"]["Insert"]>;
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          nome: string;
+          descricao?: string | null;
+          fases_execucao: Json;
+          tarefas_padrao: Json;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          nome?: string;
+          descricao?: string | null;
+          fases_execucao?: Json;
+          tarefas_padrao?: Json;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "templates_servico_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      historico: {
+      workspace_integracoes: {
         Row: {
           id: string;
-          lead_id: string | null;
-          obra_id: string | null;
-          servico_id: string | null;
-          tipo: "lead" | "comercial" | "obras" | "documento" | "medicao" | "sistema" | "servico_tecnico";
-          acao: string;
-          usuario_id: string | null;
-          usuario_nome: string;
-          setor: string | null;
-          etapa: string | null;
           workspace_id: string | null;
+          integracao_id: string;
+          status: string;
+          conectado_em: string | null;
+          created_at: string;
+          updated_at: string;
+          connected_by: string | null;
+          credentials_encrypted: string | null;
+          settings: Json;
+          last_sync: string | null;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          integracao_id: string;
+          status?: string;
+          conectado_em?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          connected_by?: string | null;
+          credentials_encrypted?: string | null;
+          settings: Json;
+          last_sync?: string | null;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string | null;
+          integracao_id?: string;
+          status?: string;
+          conectado_em?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          connected_by?: string | null;
+          credentials_encrypted?: string | null;
+          settings?: Json;
+          last_sync?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_integracoes_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_integracoes_integracao_id_fkey";
+            columns: ["integracao_id"];
+            isOneToOne: false;
+            referencedRelation: "integracoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_integracoes_connected_by_fkey";
+            columns: ["connected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspace_integration_logs: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          workspace_integracao_id: string;
+          evento: string;
+          detalhe: string | null;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["historico"]["Row"], "id" | "created_at">;
-        Update: never;
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          workspace_integracao_id: string;
+          evento: string;
+          detalhe?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_id?: string;
+          workspace_integracao_id?: string;
+          evento?: string;
+          detalhe?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_integration_logs_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_integration_logs_workspace_integracao_id_fkey";
+            columns: ["workspace_integracao_id"];
+            isOneToOne: false;
+            referencedRelation: "workspace_integracoes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspace_invites: {
+        Row: {
+          id: string;
+          email: string;
+          workspace_id: string;
+          cargo: string;
+          setores: (string)[];
+          nome: string | null;
+          created_by: string | null;
+          created_at: string;
+          used_at: string | null;
+          cargo_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          email: string;
+          workspace_id: string;
+          cargo?: string;
+          setores: (string)[];
+          nome?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          used_at?: string | null;
+          cargo_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          workspace_id?: string;
+          cargo?: string;
+          setores?: (string)[];
+          nome?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          used_at?: string | null;
+          cargo_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_invites_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_invites_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_invites_cargo_id_fkey";
+            columns: ["cargo_id"];
+            isOneToOne: false;
+            referencedRelation: "cargos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      workspaces: {
+        Row: {
+          id: string;
+          nome: string;
+          tipo_conta: string;
+          documento: string | null;
+          slug: string | null;
+          owner_id: string | null;
+          ativo: boolean;
+          created_at: string;
+          updated_at: string;
+          plano_id: string | null;
+          storage_provider: string;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          tipo_conta?: string;
+          documento?: string | null;
+          slug?: string | null;
+          owner_id?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          plano_id?: string | null;
+          storage_provider?: string;
+        };
+        Update: {
+          id?: string;
+          nome?: string;
+          tipo_conta?: string;
+          documento?: string | null;
+          slug?: string | null;
+          owner_id?: string | null;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          plano_id?: string | null;
+          storage_provider?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspaces_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspaces_plano_id_fkey";
+            columns: ["plano_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
+    Views: { [_ in never]: never };
+    Functions: {
+      get_my_workspace_id: { Args: Record<PropertyKey, never>; Returns: string };
+      get_workspace_access_status: { Args: Record<PropertyKey, never>; Returns: string };
+      has_feature: { Args: { p_feature_codigo: string; p_workspace_id: string }; Returns: boolean };
+      has_permission: { Args: { p_acao: string; p_setor: string }; Returns: boolean };
+      is_saas_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_workspace_owner: { Args: { p_workspace_id: string }; Returns: boolean };
+      pode_documento: { Args: { p_acao: string; p_lead_id: string; p_obra_id: string }; Returns: boolean };
+      pode_documento_storage: { Args: { p_acao: string; p_id: string }; Returns: boolean };
+      rls_auto_enable: { Args: Record<PropertyKey, never>; Returns: undefined };
+      seed_cargos_padrao: { Args: { p_workspace_id: string }; Returns: undefined };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
   };
 };

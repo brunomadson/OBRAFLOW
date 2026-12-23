@@ -10,7 +10,7 @@ Esta pasta fica DENTRO do projeto do ObraFlow, em `docs/redesign/`. Assim o Clau
 
 ## O que é novo na v4
 
-Telas 5.23 a 5.30 (Pós-obra, link do cliente, relatório semanal, celular do estagiário, Google Drive), migrations M11 a M14, painéis novos na tela Hoje (5.1) e ajustes na ficha da obra (5.6). Se você já aplicou a v3, continue pela fase 11 do capítulo 7.
+Telas 5.23 a 5.31 (Pós-obra, link do cliente, relatório semanal, celular do estagiário, Google Drive), migrations M11 a M14, painéis novos na tela Hoje (5.1) e ajustes na ficha da obra (5.6). Se você já aplicou a v3, continue pela fase 11 do capítulo 7.
 
 ## Passo a passo
 
@@ -26,7 +26,7 @@ Telas 5.23 a 5.30 (Pós-obra, link do cliente, relatório semanal, celular do es
 - O financeiro de Serviços técnicos é separado do de Obras: nenhuma tela, view ou relatório mistura os dois.
 - A linha de etapas segue o modelo atual (círculos coloridos), conforme a seção 5.0.
 - Pós-obra é página do menu (entre Serviços técnicos e Configurações). Chamado só conclui com todos os reparos feitos, fotos e assinatura do cliente. Custos vão para a obra (categoria Pós-obra / garantia).
-- O cliente não tem login: usa links com token + 4 últimos dígitos do CPF (M12). Rotas públicas nunca expõem custos, pesos ou fotos internas.
+- O cliente não tem login: usa links com token + 5 primeiros dígitos do CPF (M12). Rotas públicas nunca expõem custos, pesos ou fotos internas.
 - Todo arquivo segue celular → Supabase → Google Drive (M11). A pasta do cliente é movida (não copiada) conforme a etapa; subpastas 01 a 07; nada é apagado no Drive.
 - Abas da obra: Resumo, Medições, Cronograma, Relatórios semanais, Documentos, Financeiro, Histórico. Não existe aba Entrega (termos ficam em Documentos, grupo 6).
 ```

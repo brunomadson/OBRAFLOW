@@ -15,6 +15,7 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - `npm run type-check` — `tsc --noEmit`; rode antes de todo commit
 - `npm run lint` / `npm run build`
 - `npm run rbac-test`, `npm run security-test` — testes contra o Supabase (usam `.env.local`)
+- `node --env-file=.env.local gen-types.mjs` — regenera `src/types/database.types.ts` a partir do banco real. Rode depois de **cada** migration aplicada.
 - Scripts avulsos (`seed-*`, `check-*`, `backfill-*`, `reset-*`) rodam com:
   `node --env-file=.env.local <script>.mjs`
 - Husky + lint-staged rodam eslint e prettier no commit. Não pule os hooks.
@@ -58,7 +59,7 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - Obras são ordenadas por nome, A→Z, via `ordenarPorNome` (já aplicado em
   `getObras`).
 - Etapas de obra, lead e serviço ficam em `src/constants/etapas.ts`. A etapa da obra
-  é texto livre no banco, sem constraint. "Stand By" fica fora do fluxo de avanço.
+  é texto livre no banco, sem constraint. "Stand By" hoje é uma etapa fora do fluxo de avanço, mas será substituído por Pausar/Encerrar/Reativar (M02, imagem 5.31).
 - Dados passam por `services/` (acesso ao Supabase) e `hooks/` (estado). Componentes
   não chamam o Supabase direto.
 - Reaproveite os componentes de `src/components/ui/` (Button, Modal, Badge,
@@ -76,7 +77,7 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - O financeiro de Serviços técnicos é separado do de Obras: nenhuma tela, view ou relatório mistura os dois.
 - A linha de etapas segue o modelo atual (círculos coloridos), conforme a seção 5.0.
 - Pós-obra é página do menu (entre Serviços técnicos e Configurações). Chamado só conclui com todos os reparos feitos, fotos e assinatura do cliente. Custos vão para a obra (categoria Pós-obra / garantia).
-- O cliente não tem login: usa links com token + 4 últimos dígitos do CPF (M12). Rotas públicas nunca expõem custos, pesos ou fotos internas.
+- O cliente não tem login: usa links com token + 5 primeiros dígitos do CPF (M12). Rotas públicas nunca expõem custos, pesos ou fotos internas.
 - Todo arquivo segue celular → Supabase → Google Drive (M11). A pasta do cliente é movida (não copiada) conforme a etapa; subpastas 01 a 07; nada é apagado no Drive.
 - Abas da obra: Resumo, Medições, Cronograma, Relatórios semanais, Documentos, Financeiro, Histórico. Não existe aba Entrega (termos ficam em Documentos, grupo 6).
 - Os nomes M01–M14 da especificação são etapas lógicas: cada uma vira uma ou mais migrations em supabase/migrations/NNN_nome.sql, seguindo a numeração atual, idempotentes, e o SQL é mostrado para eu colar no SQL Editor.

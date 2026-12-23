@@ -15,8 +15,9 @@
 --  * Financeiro de Serviços Técnicos é SEPARADO: lançamentos com servico_id
 --    nunca entram em lancamento_obras nem nas views de Obras (as views filtram
 --    servico_id is null).
---  * Sem obra e sem serviço: os grupos Administrativo, Impostos, Marketing e
---    Operacional viram CUSTO GERAL (linha de rateio com obra nula). O resto
+--  * Sem obra e sem serviço: os grupos Administrativo, Impostos, Marketing,
+--    Operacional e Capital (aporte, empréstimo, investidor: nunca têm obra,
+--    decisão de 24/12/2026) viram CUSTO GERAL (linha de rateio com obra nula). O resto
 --    (ex.: Custo Obra sem obra) fica SEM linha = pendência; o usuário organiza.
 --  * Nada é inventado: categoria, obra, motivo e valores existentes não são
 --    alterados. As colunas antigas (categoria, grupo, obra_id, data) continuam
@@ -398,7 +399,7 @@ returns boolean
 language sql
 immutable
 as $$
-  select coalesce(p_grupo in ('Administrativo', 'Impostos', 'Marketing', 'Operacional'), false)
+  select coalesce(p_grupo in ('Administrativo', 'Impostos', 'Marketing', 'Operacional', 'Capital'), false)
 $$;
 
 -- 4.2 Categoria: casa pelo nome (e tipo); o que não casar vai para "Sem categoria".

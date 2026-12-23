@@ -186,6 +186,18 @@ begin
   update public.categorias set ativo = true where id = v_mat;
   relato := relato || 'T10 ok; ';
 
+  -- T11: aporte/empréstimo (grupo Capital) sem obra viram custo geral, não pendência
+  insert into public.lancamentos (workspace_id, tipo, categoria, grupo, descricao, valor, data, status_pagamento)
+  values (v_ws, 'entrada', 'Aporte sócio', 'Capital', 'teste aporte', 1000, '2026-12-03', 'pago')
+  returning id into lid;
+  select count(*) into n from public.lancamento_obras where lancamento_id = lid and obra_id is null and valor = 1000;
+  if n <> 1 then raise exception 'FALHOU T11: aporte sem obra deveria virar custo geral (linha com obra nula)'; end if;
+  if (select c.grupo_dre from public.lancamentos l join public.categorias c on c.id = l.categoria_id where l.id = lid)
+       is distinct from 'movimentacao_financeira' then
+    raise exception 'FALHOU T11: Aporte sócio deveria estar no grupo movimentacao_financeira';
+  end if;
+  relato := relato || 'T11 ok; ';
+
   -- T9: excluir todas as parcelas
   r := public.fn_excluir_lancamento((select id from public.lancamentos where descricao like 'teste parcelado%' order by parcela_num limit 1), 'todas');
   if (r->>'excluidos')::int <> 3 then raise exception 'FALHOU T9: deveria excluir 3, excluiu %', r->>'excluidos'; end if;

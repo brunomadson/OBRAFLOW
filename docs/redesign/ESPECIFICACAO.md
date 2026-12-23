@@ -198,6 +198,8 @@ Os limites usados pelas regras ficam numa tabela, editável em Configurações:
 | `drive_tentativas` | 3 | Tentativas de envio ao Drive antes de marcar erro e avisar |
 | `drive_ligado` | 0 | Chave "Drive ligado/desligado" (0 ou 1). Desligado, os arquivos ficam no Supabase como pendentes; ao ligar, a fila envia tudo |
 
+**Decisão de 24/12/2026 sobre estes limites.** Os valores da coluna "Padrão" são só **sugestões** da especificação. As chaves de **regra de negócio** nascem **em branco** (`valor` aceita `null`) e o Bruno as preenche em Configurações › Prazos; **em branco = a regra/alerta fica desligado** (`cfg()` devolve `null` e a view ignora a regra). Nenhum número padrão escondido no código ou no banco substitui o branco. Só as chaves **técnicas** (`limite_cards_kanban`, `video_max_segundos`, `drive_tentativas`, `drive_ligado`) mantêm o valor da tabela. `dias_alerta_medicao`, `dias_alerta_laudo` e `dias_alerta_repasse` **não são chaves novas**: são os prazos que já existem em `config` (`pls_intervalo_dias`, `pagamento_apos_laudo_dias`, `recebimento_pendente_alerta_dias`), com o valor atual. O prazo (`meta_dias`) de cada etapa da obra também nasce em branco. A tela Configurações › Prazos mostra tudo num lugar só, sem o mesmo prazo em dois lugares.
+
 
 ## 3.8 Funções que já existem e não podem sumir
 

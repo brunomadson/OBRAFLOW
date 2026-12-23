@@ -323,6 +323,41 @@ export type Database = {
           },
         ];
       };
+      configuracoes: {
+        Row: {
+          workspace_id: string;
+          chave: string;
+          valor: number | null;
+          descricao: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          chave: string;
+          valor?: number | null;
+          descricao?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          chave?: string;
+          valor?: number | null;
+          descricao?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "configuracoes_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contas_bancarias: {
         Row: {
           id: string;
@@ -633,6 +668,88 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "entity_storage_folders_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      etapas_comerciais: {
+        Row: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          opcional: boolean;
+          tipo: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          opcional?: boolean;
+          tipo: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          slug?: string;
+          nome?: string;
+          ordem?: number;
+          opcional?: boolean;
+          tipo?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "etapas_comerciais_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      etapas_obra: {
+        Row: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          meta_dias: number | null;
+          etapa_final: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          meta_dias?: number | null;
+          etapa_final?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          slug?: string;
+          nome?: string;
+          ordem?: number;
+          meta_dias?: number | null;
+          etapa_final?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "etapas_obra_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -1205,6 +1322,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "metas_dashboard_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      motivos_retorno: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          contexto: string;
+          nome: string;
+          ordem: number;
+          ativo: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          contexto: string;
+          nome: string;
+          ordem?: number;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          contexto?: string;
+          nome?: string;
+          ordem?: number;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "motivos_retorno_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -2208,6 +2366,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
       get_my_workspace_id: { Args: Record<PropertyKey, never>; Returns: string };
       get_workspace_access_status: { Args: Record<PropertyKey, never>; Returns: string };
       has_feature: { Args: { p_feature_codigo: string; p_workspace_id: string }; Returns: boolean };
@@ -2218,6 +2377,7 @@ export type Database = {
       pode_documento_storage: { Args: { p_acao: string; p_id: string }; Returns: boolean };
       rls_auto_enable: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_cargos_padrao: { Args: { p_workspace_id: string }; Returns: undefined };
+      seed_configuracoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

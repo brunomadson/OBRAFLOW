@@ -366,3 +366,32 @@ A API REST do Supabase só enxerga o schema `public`; `pg_extension` não aparec
 2. **`meta_dias` por etapa**: a M01 usa os números sugeridos pela especificação (15, 10, 20, 30, 20, 120 dias; Entregue sem meta). São editáveis em Configurações. Se você preferir outros valores, é só dizer antes de aplicar a M01.
 3. **`configuracoes` × `config`**: as duas passam a coexistir (a `config` antiga, de prazos por workspace, continua alimentando os alertas atuais). Unificar fica para a M08.
 4. **Chave `relatorio_prazo_semana`** ("sexta 18:00") não é numérica: fica fora da M01 e entra na M14 com tipo próprio. `pp_sugerir_medicao` está "[definir]" na especificação e também fica fora.
+
+### 7.5 Decisões de 24/12/2026 sobre prazos (revisão da 061)
+
+1. **As 3 equivalências estão confirmadas:** `dias_alerta_medicao` = `config.pls_intervalo_dias`; `dias_alerta_laudo` = `config.pagamento_apos_laudo_dias`; `dias_alerta_repasse` = `config.recebimento_pendente_alerta_dias`. `cfg()` lê a coluna existente; a 061 não cria chave nova para elas.
+2. **Os 26 prazos de `config` ficam como estão** (valor atual da Concretize), e o Bruno os revisa na mesma tela. A linha de `config` sem workspace não é tocada.
+3. **Quem preenche é o Bruno** (as regras mudam com a Caixa):
+   - `etapas_obra.meta_dias`: **todas em branco**.
+   - As 10 chaves de regra de negócio nascem **em branco**: `dias_lead_parado`, `dias_arquivar_lead`, `dias_risco_prazo`, `pp_divergencia_custo`, `po_dias_sem_agendar`, `po_horas_urgente`, `po_link_dias_validade`, `pp_salto_relatorio`, `semanas_sem_avanco`, `pp_abaixo_previsto`. Por isso `configuracoes.valor` aceita `null`.
+   - As 4 técnicas mantêm o valor sugerido: `limite_cards_kanban` 20, `video_max_segundos` 120, `drive_tentativas` 3, `drive_ligado` 0.
+4. **Regra: prazo em branco = alerta/regra desligado.** `cfg()` devolve `null` e a view ignora a regra. Nunca se usa um número padrão escondido no código ou no banco no lugar do branco.
+5. **Tela Configurações › Prazos (depois da 061):** um só lugar com os 26 prazos atuais, as chaves novas e o prazo de cada etapa da obra, todos editáveis, cada um com uma frase do que controla e o aviso "em branco: alerta desligado". Nenhum prazo em dois lugares (as 3 chaves equivalentes só aparecem como as colunas existentes).
+6. **`relatorio_prazo_semana`** (sexta 18:00) entra na **M14**.
+7. **Os 5 prazos sem alerta** (`projeto_complementar_dias/alerta`, `conformidade_dias/alerta_dias`, `contrato_apos_conforme_dias`) ficam na tela e **ganham os alertas na M08**.
+8. **`cfg()` como `security definer`**, limitada ao workspace do usuário: aprovado.
+
+**Pontos que decorrem disso e ficam registrados para as próximas etapas**
+- **`po_link_dias_validade` em branco:** "desligar a regra" significaria link que **nunca expira**. Proposta para a M12: com a validade em branco, o sistema **não gera** link de ação, em vez de gerar sem prazo.
+- **Padrão escondido que já existe:** o código usa `CONFIG_PADRAO` quando a `config` não pode ser lida (usuário sem a permissão "Configurações › visualizar") ou não existe. Isso contraria a regra 4 para os 26 prazos atuais; corrigir na tarefa da tela Prazos (ler os prazos por função, como a `cfg()`).
+- **Seed da 061 e `auto_set_workspace_id`:** conferido na migration 013. A função só preenche `workspace_id` quando ele vem nulo; a semente passa o `workspace_id` explícito, então roda no SQL Editor sem usuário logado.
+
+### 7.6 Migration 061 aplicada (24/12/2026) e decisões que fecharam os dois pontos
+
+**Aplicada e conferida no banco real.** Resultado do Editor: `CONCRETIZE ENGENHARIA | 14 | 4 | 7 | 0 | 7 | 23`. Conferido por consulta direta: 14 chaves (10 em branco, 4 com valor: `limite_cards_kanban` 20, `video_max_segundos` 120, `drive_tentativas` 3, `drive_ligado` 0); 7 etapas de obra, todas com `meta_dias` em branco; 7 etapas comerciais (sem "Contrato assinado"); 23 motivos (obra 4, lead 4, medição 4, pausa 5, encerramento 6). `cfg()` devolve 30, 5 e 3 para as três chaves equivalentes (lendo `config`) e `null` para chave em branco ou inexistente. Chave anônima não lê as 4 tabelas nem executa a `cfg()`. A `config` (26 prazos e a linha sem workspace) não foi alterada. Obras fora do catálogo: só as 4 em `stand_by` (esperado até a M02); leads: nenhum.
+
+**Decisões fechadas**
+1. **`po_link_dias_validade` em branco → o sistema não gera o link.** Vale para todo link de ação da M12 (confirmar visita, assinar conclusão, assinar termo de entrega). A tela avisa "defina a validade dos links em Configurações › Prazos". Não existe link sem prazo.
+2. **`CONFIG_PADRAO`:** na tarefa da tela Prazos, os 26 prazos atuais passam a ser lidos por função (como a `cfg()`), e o padrão escondido do código sai. Prazo em branco = alerta desligado, também para os 26.
+
+**Já anotado:** `relatorio_prazo_semana` → M14; os 5 prazos sem alerta ganham o alerta na M08.

@@ -20,6 +20,7 @@ if (!url || !key) {
 }
 
 const RETORNO_FUNCOES = {
+  cfg: "number | null",
   get_my_workspace_id: "string",
   get_workspace_access_status: "string",
   has_feature: "boolean",
@@ -30,6 +31,11 @@ const RETORNO_FUNCOES = {
   pode_documento_storage: "boolean",
   rls_auto_enable: "undefined",
   seed_cargos_padrao: "undefined",
+};
+
+// Funções sobrecarregadas: a API só mostra uma assinatura; aqui valem as duas.
+const ARGS_FUNCOES = {
+  cfg: "{ p_chave: string; p_workspace_id?: string }",
 };
 
 const res = await fetch(`${url}/rest/v1/`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
@@ -86,9 +92,9 @@ for (const p of Object.keys(spec.paths).filter((x) => x.startsWith("/rpc/")).sor
   const body = (post.parameters || []).find((x) => x.in === "body");
   const props = (body && body.schema && body.schema.properties) || {};
   const reqd = new Set((body && body.schema && body.schema.required) || []);
-  const args = Object.keys(props).length
+  const args = ARGS_FUNCOES[fn] ?? (Object.keys(props).length
     ? "{ " + Object.entries(props).map(([k, v]) => `${k}${reqd.has(k) ? "" : "?"}: ${scalar(v.format, v)}`).join("; ") + " }"
-    : "Record<PropertyKey, never>";
+    : "Record<PropertyKey, never>");
   L.push(`      ${fn}: { Args: ${args}; Returns: ${RETORNO_FUNCOES[fn] ?? "Json"} };`);
 }
 L.push("    };", "    Enums: { [_ in never]: never };", "    CompositeTypes: { [_ in never]: never };", "  };", "};");

@@ -47,7 +47,7 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --max-warnings=100000"
+      "node node_modules/eslint/bin/eslint.js --max-warnings=100000"
     ]
   }
 }

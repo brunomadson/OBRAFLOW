@@ -16,20 +16,23 @@ export default function AbaObras({ obras, busca, onEdit }: Props) {
   // Encerradas só aparecem no filtro "Encerradas"; nas demais e nas contagens ficam de fora.
   const ativas    = useMemo(() => obras.filter((o) => !o.encerrada), [obras]);
   const pausadas  = useMemo(() => ativas.filter((o) => o.pausada), [ativas]);
-  const encerradas = useMemo(() => obras.filter((o) => o.encerrada), [obras]);
+  const [mostrarReativadas, setMostrarReativadas] = useState(false);
+  // Reativadas (já viraram lead novo) saem da lista padrão de encerradas.
+  const encerradas = useMemo(() => obras.filter((o) => o.encerrada && (mostrarReativadas || !o.reativado_lead_id)), [obras, mostrarReativadas]);
+  const reativadas = useMemo(() => obras.filter((o) => o.encerrada && o.reativado_lead_id).length, [obras]);
 
   const filtradas = useMemo(() => {
     return obras.filter((o) => {
       const matchBusca = (o.cliente ?? "").toLowerCase().includes(busca.toLowerCase()) ||
         (o.cidade ?? "").toLowerCase().includes(busca.toLowerCase());
       let matchEtapa: boolean;
-      if (etapaFiltro === "encerradas") matchEtapa = !!o.encerrada;
+      if (etapaFiltro === "encerradas") matchEtapa = !!o.encerrada && (mostrarReativadas || !o.reativado_lead_id);
       else if (etapaFiltro === "pausadas") matchEtapa = !o.encerrada && !!o.pausada;
       else if (etapaFiltro === "todas") matchEtapa = !o.encerrada;
       else matchEtapa = !o.encerrada && o.etapa === etapaFiltro;
       return matchBusca && matchEtapa;
     });
-  }, [obras, busca, etapaFiltro]);
+  }, [obras, busca, etapaFiltro, mostrarReativadas]);
 
   return (
     <div>
@@ -73,6 +76,12 @@ export default function AbaObras({ obras, busca, onEdit }: Props) {
           Encerradas ({encerradas.length})
         </button>
       </div>
+      {etapaFiltro === "encerradas" && (
+        <label className="flex items-center gap-2 cursor-pointer mb-3 w-fit">
+          <input type="checkbox" checked={mostrarReativadas} onChange={(e) => setMostrarReativadas(e.target.checked)} className="accent-blue-500" />
+          <span className="text-xs text-slate-600">Mostrar reativadas ({reativadas})</span>
+        </label>
+      )}
       {filtradas.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
           <p className="text-3xl mb-3">🏗</p>

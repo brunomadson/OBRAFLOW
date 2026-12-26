@@ -1249,6 +1249,8 @@ export type Database = {
           etapa_guardada: string | null;
           reativada_em: string | null;
           reativado_lead_id: string | null;
+          lead_anterior_id: string | null;
+          obra_anterior_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1306,6 +1308,8 @@ export type Database = {
           etapa_guardada?: string | null;
           reativada_em?: string | null;
           reativado_lead_id?: string | null;
+          lead_anterior_id?: string | null;
+          obra_anterior_id?: string | null;
         };
         Update: {
           id?: string;
@@ -1363,6 +1367,8 @@ export type Database = {
           etapa_guardada?: string | null;
           reativada_em?: string | null;
           reativado_lead_id?: string | null;
+          lead_anterior_id?: string | null;
+          obra_anterior_id?: string | null;
         };
         Relationships: [
           {
@@ -1412,6 +1418,20 @@ export type Database = {
             columns: ["reativado_lead_id"];
             isOneToOne: false;
             referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_lead_anterior_id_fkey";
+            columns: ["lead_anterior_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_obra_anterior_id_fkey";
+            columns: ["obra_anterior_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
             referencedColumns: ["id"];
           },
         ];
@@ -2863,6 +2883,18 @@ export type Database = {
           tipo: string | null;
           motivo: string | null;
           leads: number | null;
+        };
+        Relationships: [];
+      };
+      vw_lembretes_tentar_de_novo: {
+        Row: {
+          workspace_id: string | null;
+          origem: string | null;
+          registro_id: string | null;
+          cliente: string | null;
+          tipo: string | null;
+          lembrar_em: string | null;
+          etapa_guardada: string | null;
         };
         Relationships: [];
       };

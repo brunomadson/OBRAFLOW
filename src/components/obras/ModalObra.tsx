@@ -697,7 +697,7 @@ const COM_MURO_LABEL: Record<string, string> = {
 interface Props {
   obra: Obra | null;
   onClose: () => void;
-  onSave: (data: Partial<Obra>) => Promise<void>;
+  onSave: (data: Partial<Obra>, op?: { inicioEm?: string | null }) => Promise<void>;
   onAvancar: (id: string, novaEtapa: EtapaObra, op?: OpcoesMudarEtapa) => Promise<boolean>;
   onPausar: (obra: Obra, a: { motivoId: number; detalhe?: string; previsao?: string | null; desde?: string | null }) => Promise<boolean>;
   onRetomar: (obra: Obra) => Promise<boolean>;
@@ -722,6 +722,9 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
   const [showNovoCorretor, setShowNovoCorretor] = useState(false);
   const [buscandoCliente, setBuscandoCliente] = useState(false);
   const [clienteHistorico, setClienteHistorico] = useState<Cliente | null>(null);
+  // "Aconteceu em outro dia?" da etapa inicial (só no cadastro de obra nova)
+  const [inicioOutroDia, setInicioOutroDia] = useState(false);
+  const [inicioEm, setInicioEm] = useState(hojeBR());
 
   useEffect(() => { getCorrespondentes().then(setCorrespondentes).catch(() => {}); }, []);
   useEffect(() => { getCorretores().then(setCorretores).catch(() => {}); }, []);
@@ -738,6 +741,13 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
   }, []);
 
   const etapaAtual = ETAPAS_OBRA.find((e) => e.id === form.etapa);
+  // Linha do tempo: usa o histórico de etapas (com as datas informadas em "aconteceu em");
+  // o obra_log antigo só preenche o que o histórico não tiver.
+  const histEtapas = [...(obra?.historico_etapas ?? [])]
+    .sort((a, b) => a.entrou_em.localeCompare(b.entrou_em))
+    .map((h) => ({ etapa: h.etapa, created_at: h.entrou_em }));
+  const etapasNoHist = new Set(histEtapas.map((h) => h.etapa));
+  const logTimeline = [...histEtapas, ...(obra?.log ?? []).filter((l) => !etapasNoHist.has(l.etapa))];
   const prox       = FLUXO_OBRA.indexOf(form.etapa ?? "contrato");
   const podeAvancar = !isNovo && prox !== -1 && prox < FLUXO_OBRA.length - 1;
   const proximaEtapa = podeAvancar ? ETAPAS_OBRA.find((e) => e.id === FLUXO_OBRA[prox + 1]) : null;
@@ -781,10 +791,15 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
 
   const handleSave = useCallback(async () => {
     if (!form.cliente?.trim()) { toast.error("Informe o nome do cliente"); return; }
+    if (isNovo && inicioOutroDia && inicioEm > hojeBR()) { toast.error("A data não pode ser futura."); return; }
     setSaving(true);
-    try { await onSave(form); toast.success(isNovo ? "Obra criada!" : "Obra atualizada!"); onClose(); }
+    try {
+      await onSave(form, isNovo && inicioOutroDia && inicioEm && inicioEm !== hojeBR() ? { inicioEm } : undefined);
+      toast.success(isNovo ? "Obra criada!" : "Obra atualizada!");
+      onClose();
+    }
     finally { setSaving(false); }
-  }, [form, isNovo, onSave, onClose]);
+  }, [form, isNovo, inicioOutroDia, inicioEm, onSave, onClose]);
 
   const nomeMotivo = (lista: MotivoRetorno[], id: number | null | undefined) =>
     lista.find((m) => m.id === id)?.nome ?? null;
@@ -826,7 +841,7 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
             <Timeline
               etapas={ETAPAS_OBRA}
               etapaAtual={obra.etapa}
-              log={obra.log ?? []}
+              log={logTimeline}
               gradientColors={["#10B981", "#3B82F6"]}
             />
           </div>
@@ -1330,12 +1345,23 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Execução</p>
                 <div className="grid grid-cols-2 gap-3.5">
                   {isNovo && (
-                    <div>
+                    <div className="col-span-2 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
                       <label className="field-label">Etapa inicial</label>
                       <select value={form.etapa ?? "projeto"} onChange={(e) => set("etapa", e.target.value)} className="input-base">
                         {ETAPAS_OBRA.filter((e) => e.id !== "entregue").map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
                       </select>
                       <p className="text-[10px] text-slate-400 mt-1">Obra nova começa em Projeto. Só mude se o cliente já estiver em outra etapa.</p>
+                      <label className="flex items-center gap-2 cursor-pointer mt-2">
+                        <input type="checkbox" checked={inicioOutroDia} onChange={(e) => setInicioOutroDia(e.target.checked)} className="accent-blue-500" />
+                        <span className="text-xs text-slate-700">Aconteceu em outro dia?</span>
+                      </label>
+                      {inicioOutroDia && (
+                        <div className="mt-2">
+                          <label className="field-label">Em que dia entrou nessa etapa</label>
+                          <input type="date" value={inicioEm} max={hojeBR()} onChange={(e) => setInicioEm(e.target.value)} className="input-base" />
+                          <p className="text-[10px] text-slate-400 mt-1">Vira o início da etapa no histórico.</p>
+                        </div>
+                      )}
                     </div>
                   )}
                   <div>
@@ -1427,15 +1453,15 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
       </Modal>
 
       {obra && acao === "pausar" && (
-        <ModalPausar obra={obra} motivos={motivosPausa} onClose={() => setAcao(null)} onConcluido={onClose}
+        <ModalPausar nome={obra.cliente ?? ""} motivos={motivosPausa} onClose={() => setAcao(null)} onConcluido={onClose}
           onConfirmar={(a) => onPausar(obra, a)} />
       )}
       {obra && acao === "encerrar" && (
-        <ModalEncerrar obra={obra} motivos={motivosEnc} onClose={() => setAcao(null)} onConcluido={onClose}
+        <ModalEncerrar nome={obra.cliente ?? ""} motivos={motivosEnc} onClose={() => setAcao(null)} onConcluido={onClose}
           onConfirmar={(a) => onEncerrar(obra, a)} />
       )}
       {obra && acao === "reativar" && (
-        <ModalReativar obra={obra} onClose={() => setAcao(null)} onConcluido={onClose}
+        <ModalReativar nome={obra.cliente ?? ""} cpf={obra.cpf ?? null} onClose={() => setAcao(null)} onConcluido={onClose}
           onConfirmar={async () => (await onReativar(obra)) !== null} />
       )}
       {obra && acao === "etapa" && proximaEtapa && (

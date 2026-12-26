@@ -14,12 +14,16 @@ import AbaDocumentos from "@/components/shared/AbaDocumentos";
 import AbaHistorico from "@/components/shared/AbaHistorico";
 import AvisoComposicaoVenda from "@/components/shared/AvisoComposicaoVenda";
 import { fmtBRL, fmtDate, fmtDateTime, maskCPF, maskPhone, gerarLinkCalendar, validarCPF } from "@/lib/utils";
+import { ModalPausar, ModalEncerrar, ModalReativar, ModalProrrogar } from "@/components/obras/ModalAcoesObra";
+import { getMotivos } from "@/services/obras.service";
+import { getProcessoAnterior } from "@/services/leads.service";
+import ProcessoAnterior from "./ProcessoAnterior";
 import { getCorrespondentes, createCorrespondente, deleteCorrespondente } from "@/services/correspondentes.service";
 import { buscarClientePorCpfCnpj, getCliente, updateCliente } from "@/services/clientes.service";
 import { getCorretores, createCorretor, deleteCorretor } from "@/services/corretores.service";
 import { getCidades, createCidade, deleteCidade } from "@/services/cidades.service";
 import ModalCliente from "@/components/clientes/ModalCliente";
-import type { Lead, EtapaLead, Correspondente, Corretor, Cidade, Cliente } from "@/types/app.types";
+import type { Lead, EtapaLead, Correspondente, Corretor, Cidade, Cliente, MotivoRetorno } from "@/types/app.types";
 import toast from "react-hot-toast";
 
 /* ───────── helpers ───────────────────────────────────────────────────────── */
@@ -32,6 +36,10 @@ type SubModal =
   | "novoCorretor"
   | "gerenciarCidades"
   | "historicoCliente"
+  | "pausar"
+  | "encerrar"
+  | "reativar"
+  | "prorrogar"
   | null;
 
 const EMPTY_LEAD: Partial<Lead> = {
@@ -981,10 +989,38 @@ interface Props {
   onSave: (data: Partial<Lead>) => Promise<void>;
   onAvancar: (leadId: string, novaEtapa: EtapaLead, payload?: Record<string, unknown>) => Promise<void>;
   onEnviarObras?: (leadId: string) => Promise<void>;
+  onPausar: (lead: Lead, a: { motivoId: number; detalhe?: string; previsao?: string | null; desde?: string | null }) => Promise<boolean>;
+  onRetomar: (lead: Lead) => Promise<boolean>;
+  onProrrogar: (lead: Lead, novaPrevisao: string) => Promise<boolean>;
+  onEncerrar: (lead: Lead, a: { tipo: "desistiu" | "cancelado"; motivoId: number; detalhe?: string; lembrarMeses?: number | null; em?: string | null }) => Promise<boolean>;
+  onReativar: (lead: Lead) => Promise<string | null>;
+  onAbrirLead: (lead: Lead) => void;
 }
 
-export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarObras }: Props) {
+export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarObras, onPausar, onRetomar, onProrrogar, onEncerrar, onReativar, onAbrirLead }: Props) {
   const isNovo = !lead;
+  // Lead reativado: a linha do tempo mostra quando o cliente entrou da primeira vez.
+  const [primeiraEntrada, setPrimeiraEntrada] = useState<string | null>(null);
+  useEffect(() => {
+    if (!lead || (!lead.lead_anterior_id && !lead.obra_anterior_id)) return;
+    let vivo = true;
+    getProcessoAnterior(lead).then((p) => { if (vivo) setPrimeiraEntrada(p?.primeiraEntrada ?? null); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [lead]);
+  const logTimeline = primeiraEntrada
+    ? [{ id: "", lead_id: lead?.id ?? "", etapa: "leads", dados_extras: {}, created_at: primeiraEntrada }, ...(lead?.log ?? []).filter((l) => l.etapa !== "leads")]
+    : (lead?.log ?? []);
+
+  const [menuAberto, setMenuAberto] = useState(false);
+  const [motivosPausa, setMotivosPausa] = useState<MotivoRetorno[]>([]);
+  const [motivosEnc, setMotivosEnc] = useState<MotivoRetorno[]>([]);
+  useEffect(() => {
+    getMotivos("pausa").then(setMotivosPausa).catch(() => {});
+    getMotivos("encerramento").then(setMotivosEnc).catch(() => {});
+  }, []);
+  // Lead que já foi para Obras não pausa nem encerra: o processo agora é da obra.
+  const podeMexerNoProcesso = !isNovo && !!lead && !lead.encerrada && !lead.enviado_para_obras;
+  const nomeMotivo = (lista: MotivoRetorno[], id: number | null | undefined) => lista.find((m) => m.id === id)?.nome ?? null;
 
   const [tab, setTab]           = useState<Tab>(isNovo ? "editar" : "perfil");
   const [form, setForm]         = useState<Partial<Lead>>(() => lead ?? { ...EMPTY_LEAD, data_contato: new Date().toISOString().slice(0, 10) });
@@ -1023,7 +1059,7 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
   const proximaEtapa = idxAtual !== -1 && idxAtual < FLUXO_LEAD.length - 1
     ? FLUXO_LEAD[idxAtual + 1] as EtapaLead
     : null;
-  const podeAvancar  = !isNovo && proximaEtapa !== null && form.etapa !== "reprovada";
+  const podeAvancar  = !isNovo && proximaEtapa !== null && form.etapa !== "reprovada" && !lead?.encerrada;
 
   const handleSave = useCallback(async () => {
     if (!form.nome?.trim()) { toast.error("Informe o nome"); return; }
@@ -1062,7 +1098,13 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
         <ModalHeader
           title={isNovo ? "Novo Lead" : form.nome ?? "Lead"}
           onClose={onClose}
-          subtitle={etapaAtual ? <Badge color={etapaAtual.cor}>{etapaAtual.label}</Badge> : undefined}
+          subtitle={etapaAtual ? (
+            <span className="flex items-center gap-1.5">
+              <Badge color={etapaAtual.cor}>{etapaAtual.label}</Badge>
+              {lead?.pausada && <Badge color="#D97706">Pausado</Badge>}
+              {lead?.encerrada && <Badge color="#64748B">{lead.encerramento_tipo === "cancelado" ? "Cancelado" : "Desistiu"}</Badge>}
+            </span>
+          ) : undefined}
         />
 
         {/* ── Timeline no TOPO ── */}
@@ -1070,9 +1112,31 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
           <Timeline
             etapas={ETAPAS_LEAD}
             etapaAtual={lead.etapa}
-            log={lead.log ?? []}
+            log={logTimeline}
             gradientColors={["#3B82F6", "#8B5CF6"]}
           />
+        )}
+
+        {lead?.pausada && (
+          <div className="mx-5 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] text-amber-800">
+            <p className="font-bold">Lead pausado{lead.pausada_desde ? ` desde ${new Date(lead.pausada_desde).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}` : ""} — fica na etapa {etapaAtual?.label ?? lead.etapa}</p>
+            <p>Motivo: {nomeMotivo(motivosPausa, lead.motivo_pausa_id) ?? "não informado"}
+              {lead.previsao_retomada ? ` · retomar em ${fmtDate(lead.previsao_retomada)}` : ""}</p>
+            {lead.detalhe_pausa && <p>{lead.detalhe_pausa}</p>}
+          </div>
+        )}
+        {lead?.encerrada && (
+          <div className="mx-5 mt-3 rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-[12px] text-slate-700">
+            <p className="font-bold">
+              {lead.encerramento_tipo === "cancelado" ? "Cancelado" : "O cliente desistiu"}
+              {lead.encerrada_em ? ` em ${new Date(lead.encerrada_em).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" })}` : ""}
+              {" "}— parou em {ETAPAS_LEAD.find((e) => e.id === lead.etapa_guardada)?.label ?? lead.etapa_guardada ?? "—"}
+            </p>
+            <p>Motivo: {nomeMotivo(motivosEnc, lead.motivo_encerramento_id) ?? "não informado"}
+              {lead.lembrar_em ? ` · lembrar em ${fmtDate(lead.lembrar_em)}` : ""}</p>
+            {lead.detalhe_encerramento && <p>{lead.detalhe_encerramento}</p>}
+            {lead.reativado_lead_id && <p className="font-semibold text-emerald-700">Cliente reativado: já existe um lead novo em Simulação.</p>}
+          </div>
         )}
 
         {/* Tabs */}
@@ -1096,7 +1160,10 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
             />
           )}
           {tab === "historico" && lead && (
-            <AbaHistorico leadId={lead.id} />
+            <>
+              <ProcessoAnterior lead={lead} onAbrirLead={onAbrirLead} />
+              <AbaHistorico leadId={lead.id} />
+            </>
           )}
           {tab === "editar" && (
             <FormLead
@@ -1122,17 +1189,52 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
                 {isNovo ? "Criar Lead" : "Salvar Alterações"}
               </Button>
             )}
+            {!isNovo && lead && lead.encerrada && !lead.reativado_lead_id && tab === "perfil" && (
+              <Button variant="success" onClick={() => setSubModal("reativar")} size="sm">↻ Reativar</Button>
+            )}
+            {podeMexerNoProcesso && lead && lead.pausada && tab === "perfil" && (
+              <>
+                <Button variant="secondary" onClick={() => setSubModal("prorrogar")} size="sm">Prorrogar</Button>
+                <Button variant="success" size="sm" loading={saving}
+                  onClick={async () => { setSaving(true); try { if (await onRetomar(lead)) onClose(); } finally { setSaving(false); } }}>
+                  ▶ Retomar
+                </Button>
+              </>
+            )}
+            {podeMexerNoProcesso && lead && tab === "perfil" && (
+              <div className="relative">
+                <Button variant="secondary" size="sm" onClick={() => setMenuAberto((v) => !v)}>
+                  {lead.pausada ? "Encerrar" : "Pausar ou encerrar ▾"}
+                </Button>
+                {menuAberto && (
+                  <div className="absolute bottom-full right-0 mb-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-lg z-10 overflow-hidden">
+                    {!lead.pausada && (
+                      <button type="button" onClick={() => { setMenuAberto(false); setSubModal("pausar"); }}
+                        className="w-full text-left px-4 py-3 hover:bg-slate-50 border-b border-slate-100">
+                        <p className="text-[13px] font-bold text-amber-700">Pausar</p>
+                        <p className="text-[11px] text-slate-500">O cliente vai continuar. Fica na mesma etapa.</p>
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { setMenuAberto(false); setSubModal("encerrar"); }}
+                      className="w-full text-left px-4 py-3 hover:bg-slate-50">
+                      <p className="text-[13px] font-bold text-red-600">Encerrar (desistiu ou cancelou)</p>
+                      <p className="text-[11px] text-slate-500">Sai do funil. Pode ser reativado depois.</p>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {podeAvancar && tab === "perfil" && form.etapa !== "analise" && proximaEtapa && (
               <Button variant="success" onClick={btnAvancar} loading={saving} size="sm">
                 → {ETAPAS_LEAD.find((e) => e.id === proximaEtapa)?.label ?? proximaEtapa}
               </Button>
             )}
-            {tab === "perfil" && form.etapa === "analise" && (
+            {tab === "perfil" && form.etapa === "analise" && !lead?.encerrada && (
               <Button variant="primary" onClick={() => setSubModal("resultado")} loading={saving} size="sm">
                 Informar Resultado
               </Button>
             )}
-            {!isNovo && lead?.etapa === "aprovada" && !lead.enviado_para_obras && tab === "perfil" && (
+            {!isNovo && lead?.etapa === "aprovada" && !lead.enviado_para_obras && !lead.pausada && !lead.encerrada && tab === "perfil" && (
               <Button
                 variant="primary"
                 size="sm"
@@ -1157,6 +1259,22 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
       </Modal>
 
       {/* Sub-modais */}
+      {lead && subModal === "pausar" && (
+        <ModalPausar nome={lead.nome} entidade="lead" motivos={motivosPausa} onClose={() => setSubModal(null)} onConcluido={onClose}
+          onConfirmar={(a) => onPausar(lead, a)} />
+      )}
+      {lead && subModal === "encerrar" && (
+        <ModalEncerrar nome={lead.nome} motivos={motivosEnc} onClose={() => setSubModal(null)} onConcluido={onClose}
+          onConfirmar={(a) => onEncerrar(lead, a)} />
+      )}
+      {lead && subModal === "reativar" && (
+        <ModalReativar nome={lead.nome} cpf={lead.cpf} onClose={() => setSubModal(null)} onConcluido={onClose}
+          onConfirmar={async () => (await onReativar(lead)) !== null} />
+      )}
+      {lead && subModal === "prorrogar" && (
+        <ModalProrrogar nome={lead.nome} onClose={() => setSubModal(null)} onConcluido={onClose}
+          onConfirmar={(d) => onProrrogar(lead, d)} />
+      )}
       {subModal === "reuniao" && (
         <ModalAgendarReuniao
           nomeLead={form.nome ?? ""}

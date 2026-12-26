@@ -7,11 +7,12 @@ import { getCorrespondentes } from "@/services/correspondentes.service";
 import DashboardComercial from "./DashboardComercial";
 import Pipeline from "./Pipeline";
 import TabelaPropostas from "./TabelaPropostas";
+import TabelaEncerrados from "./TabelaEncerrados";
 import ModalLead, { ModalAgendarReuniao, ModalAnalise, ModalResultado } from "./ModalLead";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import type { Lead, EtapaLead, Correspondente } from "@/types/app.types";
 
-type Aba = "dashboard" | "pipeline" | "propostas";
+type Aba = "dashboard" | "pipeline" | "propostas" | "encerrados";
 
 // Etapas que exigem dados extras antes de confirmar a movimentação (mesma
 // regra do botão "Avançar" no ModalLead) — mover por drag-and-drop pra uma
@@ -19,7 +20,7 @@ type Aba = "dashboard" | "pipeline" | "propostas";
 const ETAPAS_COM_FORM = new Set<EtapaLead>(["reuniao", "analise", "aprovada", "reprovada"]);
 
 export default function SetorComercial() {
-  const { leads, loading, salvar, avancarEtapa, enviarParaObras } = useLeads();
+  const { leads, loading, salvar, avancarEtapa, enviarParaObras, pausar, retomar, prorrogar, encerrar, reativar } = useLeads();
   const { pode } = usePermissoes();
   const searchParams = useSearchParams();
   const leadParam = searchParams.get("lead");
@@ -42,20 +43,23 @@ export default function SetorComercial() {
     setLinkConsumido(true);
   }, [leadParam, leads, linkConsumido]);
 
-  const leadsFiltrados = useMemo(
-    () =>
-      leads.filter(
-        (l) =>
-          l.nome.toLowerCase().includes(busca.toLowerCase()) ||
-          (l.cidade ?? "").toLowerCase().includes(busca.toLowerCase())
-      ),
-    [leads, busca]
-  );
+  // Encerrados (desistiu/cancelado) saem do funil, dos KPIs e das propostas; ficam só na aba "Encerrados".
+  const leadsAtivos = useMemo(() => leads.filter((l) => !l.encerrada), [leads]);
+  // Reativados saem da lista padrão de encerrados (ficam no filtro "Mostrar reativados").
+  const leadsEncerrados = useMemo(() => leads.filter((l) => l.encerrada && !l.reativado_lead_id), [leads]);
+  const leadsEncerradosTodos = useMemo(() => leads.filter((l) => l.encerrada), [leads]);
+
+  const bate = (l: Lead) =>
+    l.nome.toLowerCase().includes(busca.toLowerCase()) ||
+    (l.cidade ?? "").toLowerCase().includes(busca.toLowerCase());
+  const leadsFiltrados = useMemo(() => leadsAtivos.filter(bate), [leadsAtivos, busca]); // eslint-disable-line react-hooks/exhaustive-deps
+  const encerradosFiltrados = useMemo(() => leadsEncerradosTodos.filter(bate), [leadsEncerradosTodos, busca]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs: [Aba, string][] = [
     ["dashboard", "Dashboard"],
     ["pipeline",  "Pipeline de Vendas"],
     ["propostas", "Propostas em Andamento"],
+    ["encerrados", `Encerrados (${leadsEncerrados.length})`],
   ];
 
   const handleMoveEtapa = (leadId: string, novaEtapa: EtapaLead) => {
@@ -113,7 +117,7 @@ export default function SetorComercial() {
           </div>
         ) : (
           <>
-            {aba === "dashboard" && <DashboardComercial leads={leads} onEdit={setModalLead} />}
+            {aba === "dashboard" && <DashboardComercial leads={leadsAtivos} onEdit={setModalLead} />}
             {aba === "pipeline"  && (
               <Pipeline
                 leads={leadsFiltrados}
@@ -126,12 +130,16 @@ export default function SetorComercial() {
             {aba === "propostas" && (
               <TabelaPropostas leads={leadsFiltrados} onEdit={setModalLead} />
             )}
+            {aba === "encerrados" && (
+              <TabelaEncerrados leads={encerradosFiltrados} onEdit={setModalLead} />
+            )}
           </>
         )}
       </div>
 
       {modalLead !== null && (
         <ModalLead
+          key={modalLead === "novo" ? "novo" : modalLead.id}
           lead={modalLead === "novo" ? null : modalLead}
           onClose={() => setModalLead(null)}
           onSave={async (data) => {
@@ -140,6 +148,12 @@ export default function SetorComercial() {
           }}
           onAvancar={async (id, etapa, extras) => { await avancarEtapa(id, etapa, extras); }}
           onEnviarObras={async (id) => { await enviarParaObras(id); }}
+          onPausar={pausar}
+          onRetomar={retomar}
+          onProrrogar={prorrogar}
+          onEncerrar={encerrar}
+          onReativar={reativar}
+          onAbrirLead={(l) => setModalLead(l)}
         />
       )}
 

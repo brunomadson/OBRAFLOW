@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { getLeads, createLead, updateLead, registrarLogLead } from "@/services/leads.service";
+import {
+  getLeads, getLead, createLead, updateLead, registrarLogLead,
+  pausarLead, retomarLead, prorrogarPausaLead, encerrarLead, reativarLead,
+} from "@/services/leads.service";
 import { createObra, registrarLogObra } from "@/services/obras.service";
 import { registrarHistorico } from "@/services/historico.service";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,11 +62,7 @@ export function useLeads() {
       } else {
         const novo = await createLead(lead as never);
         await registrarLogLead(novo.id, "leads");
-        await registrarHistorico({
-          lead_id: novo.id, obra_id: null, servico_id: null,
-          tipo: "lead", acao: "criou o Lead.",
-          usuario_nome: nomeUsuario, usuario_id: null, setor: "comercial", etapa: "leads",
-        }).catch(() => {});
+        // O registro "criou o Lead." no histórico é gravado pelo banco (gatilho, migration 066).
         setLeads((prev) => [novo, ...prev]);
         toast.success("Lead cadastrado!");
         return novo;
@@ -199,5 +198,45 @@ export function useLeads() {
     return ok;
   }, [enviarParaObras]);
 
-  return { leads, loading, salvar, avancarEtapa, enviarParaObras, enviarParaObrasReload, reload: load };
+  // As funções do banco mexem em vários campos de uma vez: depois de cada ação, relê o lead
+  // pronto do banco em vez de adivinhar o resultado.
+  const executar = useCallback(async (leadId: string, acao: () => Promise<void>, sucesso: string): Promise<boolean> => {
+    try {
+      await acao();
+      const atualizado = await getLead(leadId);
+      if (atualizado) setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, ...atualizado } : l)));
+      toast.success(sucesso);
+      return true;
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível concluir a ação");
+      return false;
+    }
+  }, []);
+
+  const pausar = useCallback((lead: Lead, a: Parameters<typeof pausarLead>[1]) =>
+    executar(lead.id, () => pausarLead(lead.id, a), "Lead pausado"), [executar]);
+
+  const retomar = useCallback((lead: Lead) =>
+    executar(lead.id, () => retomarLead(lead.id), "Lead retomado"), [executar]);
+
+  const prorrogar = useCallback((lead: Lead, novaPrevisao: string) =>
+    executar(lead.id, () => prorrogarPausaLead(lead.id, novaPrevisao), "Pausa prorrogada"), [executar]);
+
+  const encerrar = useCallback((lead: Lead, a: Parameters<typeof encerrarLead>[1]) =>
+    executar(lead.id, () => encerrarLead(lead.id, a), a.tipo === "desistiu" ? "Registrado: o cliente desistiu" : "Lead cancelado"), [executar]);
+
+  // Abre um lead novo em Simulação para o mesmo cliente. Devolve o id do lead novo (ou null se falhou).
+  const reativar = useCallback(async (lead: Lead): Promise<string | null> => {
+    try {
+      const novoId = await reativarLead(lead.id);
+      setLeads(await getLeads());          // o lead novo entra na lista
+      toast.success("Cliente reativado: novo lead aberto em Simulação");
+      return novoId;
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível reativar");
+      return null;
+    }
+  }, []);
+
+  return { leads, loading, salvar, avancarEtapa, enviarParaObras, enviarParaObrasReload, pausar, retomar, prorrogar, encerrar, reativar, reload: load };
 }

@@ -455,3 +455,23 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 **Fora desta entrega:** seletores de obra no Financeiro ainda listam encerradas; botão "Voltar para…" (retorno com motivo) não implementado; mover pasta no Drive (Drive desligado até o fim); pausar/encerrar/reativar **lead** (parte da M02 para leads).
 
 **Enquanto a interface nova não for publicada:** o site no ar mostra as 3 obras desistentes como ativas nas etapas em que pararam, e o botão antigo "Stand By" cria uma pausa sem motivo (sem como retomar naquela tela). A equipe foi avisada para não usá-lo.
+
+
+### 7.11 Migration 064 e 065 aplicadas; telas dos leads (24/12/2026)
+
+**064 aplicada e testada no Supabase:** as 4 funções com assinatura nova, sem assinatura antiga; `M02_testes` T0–T15 ok; `M05_testes` ok. As 10 datas de entrega derivadas pela 063 foram zeradas (`entregues_com_data_entrega = 0`) para o usuário preencher as reais.
+
+**065 aplicada e testada:** `etapa_padrao_obra = projeto | 0 | 0 | true | 6` (+10 leads órfãos ignorados); `M02c_testes` T1–T9 ok. Nenhum lead existente foi alterado.
+
+**Telas:** Pausar/Encerrar/Reativar no lead (menu na ficha, selo "Pausado" no funil, aba "Encerrados", encerrados fora de funil/KPIs/alertas); "Etapa inicial" e "aconteceu em" no cadastro de obra; encerradas fora dos seletores do Financeiro (lançamentos antigos continuam visíveis).
+
+**Infraestrutura:** o husky **nunca esteve ativo** até 24/12/2026 (não havia `.husky`); agora o pré-commit roda só o eslint (o prettier não roda, 141 arquivos fora do padrão; formatação fica para um commit à parte). `npm run lint` = `eslint src`, 0 erros; as regras novas do React Compiler ficaram como aviso.
+
+**Ainda de fora:** lembretes de "tentar de novo" (`lembrar_em`) no Hoje/Comercial; pausa vencida ("retomar ou prorrogar") nos alertas; relatório "perdidos por motivo" na tela; botão "Voltar para…" com motivo; mover pasta no Drive (Drive desligado).
+
+
+### 7.12 Ajustes após o teste das telas dos leads (26/12/2026)
+
+**Migration 066** (processo anterior do lead reativado, registro de criação do lead e lembretes). O "criou o Lead." só era gravado quando o lead nascia pela tela; o lead reativado, criado pelo banco, ficava sem. Agora um gatilho grava para todo lead novo, e a tela deixou de gravar (senão duplicaria). Os leads que ainda não tinham o registro recebem um, com a data de `leads.created_at` (para os importados, é a data da importação). O lembrete "tentar de novo" ganhou a view `vw_lembretes_tentar_de_novo`, que não inclui quem já foi reativado.
+
+**Anotado para a M08:** lembrete "tentar de novo" (obra e lead) no Hoje e no Comercial; aviso "retomar ou prorrogar" na data prevista da pausa (obra e lead); tela do relatório "perdidos por motivo".

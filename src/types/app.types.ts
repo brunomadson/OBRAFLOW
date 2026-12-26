@@ -330,6 +330,24 @@ export interface Lead {
   correspondente_id: string | null;
   cliente_id: string | null;
   workspace_id?: string | null;
+  // Pausar / Encerrar / Reativar (M02c, migration 065)
+  pausada: boolean;
+  pausada_desde: string | null;
+  motivo_pausa_id: number | null;
+  detalhe_pausa: string | null;
+  previsao_retomada: string | null;
+  encerrada: boolean;
+  encerrada_em: string | null;
+  encerramento_tipo: "desistiu" | "cancelado" | null;
+  motivo_encerramento_id: number | null;
+  detalhe_encerramento: string | null;
+  lembrar_em: string | null;
+  etapa_guardada: string | null;
+  reativada_em: string | null;
+  reativado_lead_id: string | null;
+  // De onde veio um lead reativado (migration 066)
+  lead_anterior_id?: string | null;
+  obra_anterior_id?: string | null;
   created_at: string;
   updated_at: string;
   // joins
@@ -529,6 +547,8 @@ export interface Obra {
   updated_at: string;
   // joins
   log?: ObraLog[];
+  // Passagens por etapa (obra_etapa_historico): usadas na linha do tempo, com as datas informadas
+  historico_etapas?: { etapa: string; entrou_em: string; saiu_em: string | null; direcao: string }[];
   medicoes?: Medicao[];
   correspondente?: Correspondente | null;
   // "cliente" (string) já é o nome de exibição da obra — o registro

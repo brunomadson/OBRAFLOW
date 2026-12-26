@@ -39,7 +39,8 @@ export function useNotificacoes(
     const id = () => ++idCounter;
 
     // ─── Comercial ────────────────────────────────────────────────────────────
-    leads.forEach((lead) => {
+    // Lead encerrado sai dos alertas; lead pausado não gera alerta enquanto estiver pausado.
+    leads.filter((l) => !l.encerrada && !l.pausada).forEach((lead) => {
       if (lead.etapa === "analise" && lead.correspondente_id) {
         const logAnalise = lead.log?.find((l) => l.etapa === "analise");
         if (logAnalise) {

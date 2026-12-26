@@ -6,14 +6,14 @@ import {
 } from "@dnd-kit/core";
 import { ETAPAS_LEAD } from "@/constants/etapas";
 import Badge from "@/components/ui/Badge";
-import { cn, fmtBRL } from "@/lib/utils";
+import { cn, fmtBRL, fmtDate } from "@/lib/utils";
 import type { Lead, EtapaLead } from "@/types/app.types";
 
 function CardConteudo({ lead, etapaCor }: { lead: Lead; etapaCor: string }) {
   return (
     <div
       className="bg-white rounded-xl p-4 shadow-card border border-slate-100 border-l-[3px]"
-      style={{ borderLeftColor: etapaCor }}
+      style={{ borderLeftColor: lead.pausada ? "#D97706" : etapaCor }}
     >
       <div className="flex justify-between items-start mb-1.5">
         <p className="text-[13px] font-bold text-slate-900 leading-tight">{lead.nome}</p>
@@ -22,6 +22,11 @@ function CardConteudo({ lead, etapaCor }: { lead: Lead; etapaCor: string }) {
         </span>
       </div>
       <p className="text-[11px] text-slate-400 mb-2">📍 {lead.cidade}</p>
+      {lead.pausada && (
+        <p className="text-[10px] font-bold text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 mb-2 inline-block">
+          Pausado{lead.previsao_retomada ? ` · retomar em ${fmtDate(lead.previsao_retomada)}` : ""}
+        </p>
+      )}
       {(lead.valor_venda ?? 0) > 0 && (
         <p className="text-[13px] font-bold text-emerald-500 mb-1.5">{fmtBRL(lead.valor_venda)}</p>
       )}

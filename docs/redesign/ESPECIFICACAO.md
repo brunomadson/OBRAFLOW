@@ -1040,6 +1040,11 @@ create table if not exists comissoes (
 
 **Objetivo.** O sino, a tela Hoje e os "Insights do período" passam a vir de **regras escritas no banco**, com o nome da obra ou do cliente e um link para agir. Hoje os textos são genéricos ("Taxa: 0%", "Invista mais").
 
+**Anotado em 26/12/2026 para entrar nesta etapa (vindo da M02, Pausar/Encerrar/Reativar):**
+- Lembrete **"tentar de novo"** quando chegar o `lembrar_em` de uma obra ou lead encerrado (desistiu), no Hoje e no Comercial. **Quem já foi reativado não dispara.** A base já existe: `vw_lembretes_tentar_de_novo` (migration 066).
+- Aviso **"retomar ou prorrogar"** quando a pausa de uma obra ou lead chegar na `previsao_retomada` (Retomar / Prorrogar com nova previsão).
+- Tela do relatório **"perdidos por motivo"** (`vw_encerradas_por_motivo` das obras e `vw_leads_encerrados_por_motivo` dos leads); reativados continuam contando.
+
 ```sql
 create or replace view vw_alertas as
 -- cada bloco: tipo, gravidade (1 vermelho, 2 âmbar, 3 info), entidade, texto, link, responsavel_id
@@ -2779,6 +2784,9 @@ PRESERVAR: antes de alterar, gere o inventário de todos os botões, campos, aba
   - **Mudar de etapa**: campo opcional **"Aconteceu em outro dia?"** (sem data futura nem anterior à entrada na etapa atual); a data vira o `entrou_em` do histórico.
   - Se alguma tela antiga gravar a etapa direto, `data_entrega` fica **em branco** e a obra entra na lista de pendências de cadastro; o gatilho não preenche nada sozinho.
   - As 10 datas de entrega que a 063 tinha derivado do log foram **zeradas** para o usuário preencher as reais.
+- **Lead** (migration 065, decisão de 24/12/2026): mesmas colunas e mesmo menu "Pausar ou encerrar ▾" na ficha do lead; funções `fn_pausar_lead`, `fn_retomar_lead`, `fn_prorrogar_pausa_lead`, `fn_encerrar_lead`, `fn_reativar_lead` com as mesmas datas informadas ("desde quando", "quando aconteceu"). Lead **já enviado para Obras** não pausa nem encerra (o processo é da obra); lead **encerrado** não muda de etapa (o banco recusa). Encerrado sai do funil, das propostas, do dashboard e dos alertas do Comercial e vai para a aba **Encerrados** (motivo, etapa em que parou, data, "lembrar em"); pausado continua no funil, com selo "Pausado", e não gera alerta. Reativar abre lead novo em Simulação (CPF obrigatório). Fica para a M07: histórico de etapas e tabela de pausas do lead.
+- **Lead reativado mostra o passado** (migration 066): `leads.lead_anterior_id` / `obra_anterior_id` guardam de onde veio. Na linha do tempo, o "Lead" mostra a data em que o cliente entrou da primeira vez (sobe a cadeia de reativações); na aba Histórico há o bloco **"Processo anterior"** com o histórico completo do processo antigo e o link para abri-lo. Todo lead criado grava "criou o Lead." no histórico por gatilho do banco. Reativados saem da lista padrão de Encerrados (filtro "Mostrar reativados"), continuam contando em "perdidos por motivo" e não geram lembrete.
+- **Etapa inicial da obra** (migration 065): obra nova nasce em **Projeto** (também o padrão do banco). O cadastro tem o campo "Etapa inicial" (sem Entregue) e o opcional "Aconteceu em outro dia?", que grava a data real de entrada na etapa (`fn_definir_inicio_obra`, só logo na criação).
 - As 4 obras que hoje estão em "Stand By" são convertidas na M02 (MARIA SIBELLE pausada em projeto; CLEMILTON, ELLEN THAYNA e FERNANDA BRUNA como "desistiu", com a etapa guardada conformidade, eng_caixa e conformidade). **Motivo, detalhe e datas ficam em branco** para o usuário preencher no sistema.
 
 ```text

@@ -41,8 +41,9 @@ function Rodape({ onCancel, children }: { onCancel: () => void; children: React.
 
 /* ───────────────────────────── Pausar ────────────────────────────────────── */
 
-export function ModalPausar({ obra, motivos, onClose, onConcluido, onConfirmar }: {
-  obra: Obra;
+export function ModalPausar({ nome, entidade = "obra", motivos, onClose, onConcluido, onConfirmar }: {
+  nome: string;
+  entidade?: "obra" | "lead";
   motivos: MotivoRetorno[];
   onClose: () => void;
   onConcluido: () => void;
@@ -68,7 +69,7 @@ export function ModalPausar({ obra, motivos, onClose, onConcluido, onConfirmar }
 
   return (
     <Modal onClose={onClose} size="sm" zIndex={1100}>
-      <ModalHeader title="Pausar o processo" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{obra.cliente}</span>} />
+      <ModalHeader title="Pausar o processo" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{nome}</span>} />
       <div className="p-5 space-y-4">
         <Campo label="Motivo *">
           <select value={motivoId} onChange={(e) => setMotivoId(e.target.value)} className="input-base">
@@ -85,7 +86,9 @@ export function ModalPausar({ obra, motivos, onClose, onConcluido, onConfirmar }
           <CampoData label="Previsão para retomar" value={previsao} onChange={setPrevisao} min={hoje} />
         </div>
         <p className="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
-          A obra fica na etapa atual. O tempo pausado não conta como atraso da etapa.
+          {entidade === "lead"
+            ? "O lead fica na etapa atual e não gera alertas enquanto estiver pausado."
+            : "A obra fica na etapa atual. O tempo pausado não conta como atraso da etapa."}
         </p>
         <Rodape onCancel={onClose}>
           <Button size="sm" loading={salvando} onClick={confirmar} className="!bg-amber-500 hover:!bg-amber-600">Pausar</Button>
@@ -97,8 +100,8 @@ export function ModalPausar({ obra, motivos, onClose, onConcluido, onConfirmar }
 
 /* ───────────────────────────── Encerrar ──────────────────────────────────── */
 
-export function ModalEncerrar({ obra, motivos, onClose, onConcluido, onConfirmar }: {
-  obra: Obra;
+export function ModalEncerrar({ nome, motivos, onClose, onConcluido, onConfirmar }: {
+  nome: string;
   motivos: MotivoRetorno[];
   onClose: () => void;
   onConcluido: () => void;
@@ -141,7 +144,7 @@ export function ModalEncerrar({ obra, motivos, onClose, onConcluido, onConfirmar
 
   return (
     <Modal onClose={onClose} size="sm" zIndex={1100}>
-      <ModalHeader title="Encerrar o processo" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{obra.cliente}</span>} />
+      <ModalHeader title="Encerrar o processo" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{nome}</span>} />
       <div className="p-5 space-y-4">
         <div>
           <label className="field-label">O que aconteceu</label>
@@ -259,14 +262,15 @@ export function ModalMudarEtapa({ obra, destino, onClose, onConcluido, onConfirm
 
 /* ───────────────────────────── Reativar ──────────────────────────────────── */
 
-export function ModalReativar({ obra, onClose, onConcluido, onConfirmar }: {
-  obra: Obra;
+export function ModalReativar({ nome, cpf, onClose, onConcluido, onConfirmar }: {
+  nome: string;
+  cpf: string | null;
   onClose: () => void;
   onConcluido: () => void;
   onConfirmar: () => Promise<boolean>;
 }) {
   const [salvando, setSalvando] = useState(false);
-  const semCpf = !(obra.cpf ?? "").trim();
+  const semCpf = !(cpf ?? "").trim();
 
   const confirmar = async () => {
     setSalvando(true);
@@ -278,7 +282,7 @@ export function ModalReativar({ obra, onClose, onConcluido, onConfirmar }: {
 
   return (
     <Modal onClose={onClose} size="sm" zIndex={1100}>
-      <ModalHeader title="Reativar o cliente" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{obra.cliente}</span>} />
+      <ModalHeader title="Reativar o cliente" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{nome}</span>} />
       <div className="p-5 space-y-4">
         <p className="text-[13px] text-slate-700">
           Abre um <strong>processo novo</strong> para o mesmo cliente: um lead em <strong>Simulação</strong>, com o cadastro já preenchido.
@@ -291,6 +295,40 @@ export function ModalReativar({ obra, onClose, onConcluido, onConfirmar }: {
         )}
         <Rodape onCancel={onClose}>
           <Button variant="success" size="sm" loading={salvando} disabled={semCpf} onClick={confirmar}>Reativar</Button>
+        </Rodape>
+      </div>
+    </Modal>
+  );
+}
+
+/* ───────────────────────────── Prorrogar a pausa ─────────────────────────── */
+
+export function ModalProrrogar({ nome, onClose, onConcluido, onConfirmar }: {
+  nome: string;
+  onClose: () => void;
+  onConcluido: () => void;
+  onConfirmar: (novaPrevisao: string) => Promise<boolean>;
+}) {
+  const hoje = hojeBR();
+  const [previsao, setPrevisao] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const confirmar = async () => {
+    if (!previsao || previsao < hoje) { toast.error("Informe uma data que não esteja no passado."); return; }
+    setSalvando(true);
+    try {
+      const ok = await onConfirmar(previsao);
+      if (ok) onConcluido();
+    } finally { setSalvando(false); }
+  };
+
+  return (
+    <Modal onClose={onClose} size="sm" zIndex={1100}>
+      <ModalHeader title="Prorrogar a pausa" onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{nome}</span>} />
+      <div className="p-5 space-y-4">
+        <CampoData label="Nova previsão para retomar" value={previsao} onChange={setPrevisao} min={hoje} />
+        <Rodape onCancel={onClose}>
+          <Button size="sm" loading={salvando} onClick={confirmar}>Prorrogar</Button>
         </Rodape>
       </div>
     </Modal>

@@ -409,7 +409,7 @@ function ModalLancamento({ initial, obras, onClose, onSave }: ModalLancamentoPro
             <label className="field-label">Obra (opcional)</label>
             <select value={obraId} onChange={(e) => setObraId(e.target.value)} className="input-base">
               <option value="">Sem obra</option>
-              {obras.map((o) => <option key={o.id} value={o.id}>{o.cliente ?? o.nome}</option>)}
+              {obras.filter((o) => !o.encerrada || o.id === obraId).map((o) => <option key={o.id} value={o.id}>{o.cliente ?? o.nome}{o.encerrada ? " (encerrada)" : ""}</option>)}
             </select>
           </div>
           <div>
@@ -675,7 +675,7 @@ function TabDashboard({ lancamentos, obras, onAbrirPrioridades, onPagar }: {
   const lucroLiq  = totalRec - totalSai;
 
   // Médições pendentes
-  const medicoesPend = obras.flatMap((o) => (o.medicoes ?? []).filter((m) => m.status !== "laudo_emitido" && m.status !== "paga")).length;
+  const medicoesPend = obras.filter((o) => !o.encerrada).flatMap((o) => (o.medicoes ?? []).filter((m) => m.status !== "laudo_emitido" && m.status !== "paga")).length;
 
   // Pagamentos
   const pagos   = lancamentos.filter((l) => l.tipo === "saida" && statusReal(l) === "pago");
@@ -1135,7 +1135,12 @@ function TabLancamentos({ lancamentos, obras, onEditar, onRemover, onPagar }: {
           </select>
           <select value={obraF} onChange={(e) => setObraF(e.target.value)} className="input-base w-44 !py-1.5">
             <option value="">Todas as obras</option>
-            {obras.map((o) => <option key={o.id} value={o.id}>{o.cliente ?? o.nome}</option>)}
+            {obras.filter((o) => !o.encerrada).map((o) => <option key={o.id} value={o.id}>{o.cliente ?? o.nome}</option>)}
+            {obras.some((o) => o.encerrada) && (
+              <optgroup label="Encerradas">
+                {obras.filter((o) => o.encerrada).map((o) => <option key={o.id} value={o.id}>{o.cliente ?? o.nome}</option>)}
+              </optgroup>
+            )}
           </select>
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar..."
             className="border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-blue-400 w-40" />
@@ -2038,7 +2043,10 @@ function TabPorObra({ lancamentos, obras, onLancamentoCriado, initialObraId, ini
 }) {
   const [obraModal, setObraModal] = useState<Obra | null>(null);
   const [busca, setBusca] = useState("");
-  const obrasFiltradas = obras.filter((o) => (o.cliente ?? o.nome ?? "").toLowerCase().includes(busca.toLowerCase()));
+  // Encerrada só aparece se tiver lançamentos antigos (para não perder o histórico financeiro).
+  const obrasFiltradas = obras.filter((o) =>
+    (o.cliente ?? o.nome ?? "").toLowerCase().includes(busca.toLowerCase()) &&
+    (!o.encerrada || lancamentos.some((l) => l.obra_id === o.id)));
 
   // Veio de um link de alerta (ex: /financeiro?obra=xxx&aba=recebimentos) —
   // abre direto a obra certa na aba certa assim que a lista carregar.
@@ -2078,7 +2086,7 @@ function TabPorObra({ lancamentos, obras, onLancamentoCriado, initialObraId, ini
               {/* Cabeçalho */}
               <div>
                 <p className="font-extrabold text-[13px] text-slate-900 leading-tight truncate">{obra.cliente ?? obra.nome ?? "—"}</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">{obra.cidade ?? "—"}</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">{obra.cidade ?? "—"}{obra.encerrada ? " · Encerrada" : ""}</p>
               </div>
 
               {/* Saldo em destaque */}

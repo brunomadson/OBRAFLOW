@@ -1235,6 +1235,20 @@ export type Database = {
           workspace_id: string | null;
           recursos_proprios: number | null;
           cliente_id: string | null;
+          pausada: boolean;
+          pausada_desde: string | null;
+          motivo_pausa_id: number | null;
+          detalhe_pausa: string | null;
+          previsao_retomada: string | null;
+          encerrada: boolean;
+          encerrada_em: string | null;
+          encerramento_tipo: string | null;
+          motivo_encerramento_id: number | null;
+          detalhe_encerramento: string | null;
+          lembrar_em: string | null;
+          etapa_guardada: string | null;
+          reativada_em: string | null;
+          reativado_lead_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1278,6 +1292,20 @@ export type Database = {
           workspace_id?: string | null;
           recursos_proprios?: number | null;
           cliente_id?: string | null;
+          pausada?: boolean;
+          pausada_desde?: string | null;
+          motivo_pausa_id?: number | null;
+          detalhe_pausa?: string | null;
+          previsao_retomada?: string | null;
+          encerrada?: boolean;
+          encerrada_em?: string | null;
+          encerramento_tipo?: string | null;
+          motivo_encerramento_id?: number | null;
+          detalhe_encerramento?: string | null;
+          lembrar_em?: string | null;
+          etapa_guardada?: string | null;
+          reativada_em?: string | null;
+          reativado_lead_id?: string | null;
         };
         Update: {
           id?: string;
@@ -1321,6 +1349,20 @@ export type Database = {
           workspace_id?: string | null;
           recursos_proprios?: number | null;
           cliente_id?: string | null;
+          pausada?: boolean;
+          pausada_desde?: string | null;
+          motivo_pausa_id?: number | null;
+          detalhe_pausa?: string | null;
+          previsao_retomada?: string | null;
+          encerrada?: boolean;
+          encerrada_em?: string | null;
+          encerramento_tipo?: string | null;
+          motivo_encerramento_id?: number | null;
+          detalhe_encerramento?: string | null;
+          lembrar_em?: string | null;
+          etapa_guardada?: string | null;
+          reativada_em?: string | null;
+          reativado_lead_id?: string | null;
         };
         Relationships: [
           {
@@ -1349,6 +1391,27 @@ export type Database = {
             columns: ["cliente_id"];
             isOneToOne: false;
             referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_motivo_pausa_id_fkey";
+            columns: ["motivo_pausa_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_motivo_encerramento_id_fkey";
+            columns: ["motivo_encerramento_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leads_reativado_lead_id_fkey";
+            columns: ["reativado_lead_id"];
+            isOneToOne: false;
+            referencedRelation: "leads";
             referencedColumns: ["id"];
           },
         ];
@@ -2784,6 +2847,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_lead_cadastro_incompleto: {
+        Row: {
+          workspace_id: string | null;
+          lead_id: string | null;
+          nome: string | null;
+          etapa: string | null;
+          faltando: (string)[] | null;
+        };
+        Relationships: [];
+      };
+      vw_leads_encerrados_por_motivo: {
+        Row: {
+          workspace_id: string | null;
+          tipo: string | null;
+          motivo: string | null;
+          leads: number | null;
+        };
+        Relationships: [];
+      };
       vw_obra_cadastro_incompleto: {
         Row: {
           workspace_id: string | null;
@@ -2827,13 +2909,20 @@ export type Database = {
       cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
       fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
       fn_data_para_instante: { Args: { p_data: string }; Returns: Json };
+      fn_definir_inicio_obra: { Args: { p_data: string; p_obra: string }; Returns: Json };
+      fn_encerrar_lead: { Args: { p_detalhe?: string; p_em?: string; p_lead: string; p_lembrar_meses?: number; p_motivo: number; p_tipo: string }; Returns: Json };
       fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
       fn_mudar_etapa_obra: { Args: { p_aconteceu_em?: string; p_data_entrega?: string; p_etapa: string; p_forcar?: boolean; p_motivo?: number; p_obra: string; p_obs?: string }; Returns: Json };
+      fn_pausar_lead: { Args: { p_desde?: string; p_detalhe?: string; p_lead: string; p_motivo: number; p_previsao?: string }; Returns: Json };
       fn_pausar_obra: { Args: { p_desde?: string; p_detalhe?: string; p_motivo: number; p_obra: string; p_previsao?: string }; Returns: Json };
       fn_prorrogar_pausa: { Args: { p_nova_previsao: string; p_obra: string }; Returns: Json };
+      fn_prorrogar_pausa_lead: { Args: { p_lead: string; p_nova_previsao: string }; Returns: Json };
+      fn_reativar_lead: { Args: { p_lead: string }; Returns: Json };
       fn_reativar_obra: { Args: { p_obra: string }; Returns: Json };
+      fn_registrar_historico_lead: { Args: { p_acao: string; p_etapa: string; p_lead: string }; Returns: Json };
       fn_registrar_historico_obra: { Args: { p_acao: string; p_etapa: string; p_obra: string }; Returns: Json };
+      fn_retomar_lead: { Args: { p_lead: string }; Returns: Json };
       fn_retomar_obra: { Args: { p_obra: string }; Returns: Json };
       fn_salvar_lancamento: { Args: { p_payload: Json }; Returns: Json };
       fn_sem_obra_e_custo_geral: { Args: { p_grupo: string }; Returns: Json };

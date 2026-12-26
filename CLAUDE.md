@@ -13,12 +13,12 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 
 - `npm run dev` — servidor local
 - `npm run type-check` — `tsc --noEmit`; rode antes de todo commit
-- `npm run lint` / `npm run build`
+- `npm run lint` (`eslint src`, config em `eslint.config.mjs`) / `npm run build`
 - `npm run rbac-test`, `npm run security-test` — testes contra o Supabase (usam `.env.local`)
 - `node --env-file=.env.local gen-types.mjs` — regenera `src/types/database.types.ts` a partir do banco real. Rode depois de **cada** migration aplicada.
 - Scripts avulsos (`seed-*`, `check-*`, `backfill-*`, `reset-*`) rodam com:
   `node --env-file=.env.local <script>.mjs`
-- Husky + lint-staged rodam eslint e prettier no commit. Não pule os hooks.
+- Husky + lint-staged rodam só o eslint nos .ts/.tsx do commit (`.husky/pre-commit`). O prettier não roda no commit: 141 arquivos antigos não seguem o padrão e seriam reformatados. Não pule os hooks.
 
 ## Banco de dados
 

@@ -23,7 +23,7 @@ export function ordenarPorNome(obras: Obra[]): Obra[] {
 export async function getObras(): Promise<Obra[]> {
   const { data, error } = await supabase
     .from("obras")
-    .select("*, log:obra_log(*), medicoes(*), correspondente:correspondentes(*)");
+    .select("*, log:obra_log(*), historico_etapas:obra_etapa_historico(etapa, entrou_em, saiu_em, direcao), medicoes(*), correspondente:correspondentes(*)");
 
   if (error) throw error;
   return ordenarPorNome((data ?? []) as unknown as Obra[]);
@@ -32,7 +32,7 @@ export async function getObras(): Promise<Obra[]> {
 export async function getObra(id: string): Promise<Obra | null> {
   const { data, error } = await supabase
     .from("obras")
-    .select("*, log:obra_log(*), medicoes(*), correspondente:correspondentes(*)")
+    .select("*, log:obra_log(*), historico_etapas:obra_etapa_historico(etapa, entrou_em, saiu_em, direcao), medicoes(*), correspondente:correspondentes(*)")
     .eq("id", id)
     .single();
 
@@ -151,6 +151,11 @@ export async function encerrarObra(obraId: string, a: { tipo: "desistiu" | "canc
 export async function reativarObra(obraId: string): Promise<string> {
   const r = await chamar<{ lead_id: string }>("fn_reativar_obra", { p_obra: obraId });
   return r.lead_id;
+}
+
+// "Aconteceu em": data real em que a obra entrou na etapa inicial (só logo na criação).
+export async function definirInicioObra(obraId: string, data: string): Promise<void> {
+  await chamar("fn_definir_inicio_obra", { p_obra: obraId, p_data: data });
 }
 
 // Histórico do Cliente (Sprint 13.1) — todas as obras já vinculadas a esse

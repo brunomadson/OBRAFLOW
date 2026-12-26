@@ -94,7 +94,7 @@ export default function SetorObras() {
         <ModalObra
           obra={modalObra}
           onClose={() => setModalObraId(null)}
-          onSave={async (data) => { await salvar(data); if (modalObraId === "nova") setModalObraId(null); }}
+          onSave={async (data, op) => { await salvar(data, op); if (modalObraId === "nova") setModalObraId(null); }}
           onAvancar={async (id: string, novaEtapa: EtapaObra, op) => {
             const obraObj = obras.find((o) => o.id === id);
             return obraObj ? avancarEtapa(obraObj, novaEtapa, op) : false;

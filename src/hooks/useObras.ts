@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import {
-  getObras, getObra, createObra, updateObra, deleteObra, registrarLogObra, upsertMedicao, deleteMedicao, ordenarPorNome,
+  getObras, getObra, definirInicioObra, createObra, updateObra, deleteObra, registrarLogObra, upsertMedicao, deleteMedicao, ordenarPorNome,
   mudarEtapaObra, pausarObra, retomarObra, prorrogarPausa, encerrarObra, reativarObra, type OpcoesMudarEtapa,
 } from "@/services/obras.service";
 import { registrarHistorico } from "@/services/historico.service";
@@ -46,17 +46,27 @@ export function useObras() {
 
   useEffect(() => { load(); }, [load]);
 
-  const salvar = useCallback(async (obra: Partial<Obra>): Promise<Obra | null> => {
+  const salvar = useCallback(async (obra: Partial<Obra>, op?: { inicioEm?: string | null }): Promise<Obra | null> => {
     try {
       if (obra.id) {
         const atualizada = await updateObra(obra.id, obra);
-        setObras((prev) => ordenarPorNome(prev.map((o) => (o.id === atualizada.id ? { ...atualizada, medicoes: obra.medicoes, log: obra.log } : o))));
+        setObras((prev) => ordenarPorNome(prev.map((o) => (o.id === atualizada.id ? { ...atualizada, medicoes: obra.medicoes, log: obra.log, historico_etapas: obra.historico_etapas } : o))));
         toast.success("Obra salva!");
         return atualizada;
       } else {
         const nova = await createObra(obra as never);
         await registrarLogObra(nova.id, nova.etapa);
-        setObras((prev) => ordenarPorNome([nova, ...prev]));
+        if (op?.inicioEm) {
+          // "Aconteceu em outro dia?": a obra já foi criada; se a data falhar, avisa e segue.
+          try {
+            await definirInicioObra(nova.id, op.inicioEm);
+          } catch (e) {
+            toast.error((e as Error).message || "A obra foi criada, mas a data de início da etapa não foi registrada");
+          }
+        }
+        // Relê a obra pronta do banco (histórico de etapas e datas), para a linha do tempo já nascer completa.
+        const criada = (await getObra(nova.id).catch(() => null)) ?? nova;
+        setObras((prev) => ordenarPorNome([criada, ...prev]));
         toast.success("Obra criada!");
         return nova;
       }

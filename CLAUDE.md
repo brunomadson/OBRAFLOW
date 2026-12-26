@@ -18,7 +18,7 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - `node --env-file=.env.local gen-types.mjs` — regenera `src/types/database.types.ts` a partir do banco real. Rode depois de **cada** migration aplicada.
 - Scripts avulsos (`seed-*`, `check-*`, `backfill-*`, `reset-*`) rodam com:
   `node --env-file=.env.local <script>.mjs`
-- Husky + lint-staged rodam só o eslint nos .ts/.tsx do commit (`.husky/pre-commit`). O prettier não roda no commit: 141 arquivos antigos não seguem o padrão e seriam reformatados. Não pule os hooks.
+- Husky + lint-staged rodam só o eslint nos .ts/.tsx do commit (`.husky/pre-commit`, com `lint-staged --relative` e o eslint chamado direto pelo `node`: o atalho `eslint.cmd` travava no Windows por causa do espaço em "APLICATIVO OBRA"; se o hook travar, não mate o processo sem antes conferir `git stash list`, porque o lint-staged guarda seu trabalho num stash e só devolve ao terminar). O prettier não roda no commit: 141 arquivos antigos não seguem o padrão e seriam reformatados. Não pule os hooks.
 
 ## Banco de dados
 

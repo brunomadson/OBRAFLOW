@@ -7,10 +7,12 @@ import DashboardObras from "./DashboardObras";
 import AbaObras from "./AbaObras";
 import AbaMedicoes from "./AbaMedicoes";
 import ModalObra from "./ModalObra";
+import ListaPendenciasDocs from "@/components/shared/ListaPendenciasDocs";
+import { getPendenciasObras } from "@/services/documentoCatalogo.service";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import type { EtapaObra } from "@/types/app.types";
 
-type Aba = "dashboard" | "obras" | "medicoes";
+type Aba = "dashboard" | "obras" | "medicoes" | "pendencias";
 
 export default function SetorObras() {
   const { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao } = useObras();
@@ -41,6 +43,7 @@ export default function SetorObras() {
     ["dashboard", "Dashboard"],
     ["obras",     "Obras"],
     ["medicoes",  "Medições"],
+    ["pendencias", "Pendências de documentos"],
   ];
 
   return (
@@ -79,6 +82,9 @@ export default function SetorObras() {
             {aba === "dashboard" && <DashboardObras obras={obras} />}
             {aba === "obras" && (
               <AbaObras obras={obras} busca={busca} onEdit={(obra) => setModalObraId(obra.id)} />
+            )}
+            {aba === "pendencias" && (
+              <ListaPendenciasDocs carregar={getPendenciasObras} tipo="obra" busca={busca} onAbrir={(id) => setModalObraId(id)} />
             )}
             {aba === "medicoes" && (
               <AbaMedicoes

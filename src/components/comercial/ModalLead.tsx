@@ -17,13 +17,15 @@ import { fmtBRL, fmtDate, fmtDateTime, maskCPF, maskPhone, gerarLinkCalendar, va
 import { ModalPausar, ModalEncerrar, ModalReativar, ModalProrrogar } from "@/components/obras/ModalAcoesObra";
 import { getMotivos } from "@/services/obras.service";
 import { getProcessoAnterior } from "@/services/leads.service";
+import { getDocsFaltantes } from "@/services/documentoCatalogo.service";
+import { ModalAvisoDocumentos } from "@/components/shared/AvisoDocumentos";
 import ProcessoAnterior from "./ProcessoAnterior";
 import { getCorrespondentes, createCorrespondente, deleteCorrespondente } from "@/services/correspondentes.service";
 import { buscarClientePorCpfCnpj, getCliente, updateCliente } from "@/services/clientes.service";
 import { getCorretores, createCorretor, deleteCorretor } from "@/services/corretores.service";
 import { getCidades, createCidade, deleteCidade } from "@/services/cidades.service";
 import ModalCliente from "@/components/clientes/ModalCliente";
-import type { Lead, EtapaLead, Correspondente, Corretor, Cidade, Cliente, MotivoRetorno } from "@/types/app.types";
+import type { Lead, EtapaLead, Correspondente, Corretor, Cidade, Cliente, MotivoRetorno, DocFaltante } from "@/types/app.types";
 import toast from "react-hot-toast";
 
 /* ───────── helpers ───────────────────────────────────────────────────────── */
@@ -1012,6 +1014,8 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
     : (lead?.log ?? []);
 
   const [menuAberto, setMenuAberto] = useState(false);
+  // Documento faltando ao avançar é só aviso: lista o que falta e deixa avançar do mesmo jeito.
+  const [avisoDocs, setAvisoDocs] = useState<{ etapa: EtapaLead; itens: DocFaltante[] } | null>(null);
   const [motivosPausa, setMotivosPausa] = useState<MotivoRetorno[]>([]);
   const [motivosEnc, setMotivosEnc] = useState<MotivoRetorno[]>([]);
   useEffect(() => {
@@ -1080,12 +1084,20 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
     }
   }, [lead, onAvancar, onClose]);
 
+  const verificarDocsEAvancar = async (etapaAlvo: EtapaLead) => {
+    try {
+      const itens = lead?.id ? await getDocsFaltantes({ leadId: lead.id, etapaAlvo }) : [];
+      if (itens.length > 0) { setAvisoDocs({ etapa: etapaAlvo, itens }); return; }
+    } catch { /* o aviso é opcional: se falhar, segue o fluxo normal */ }
+    await handleAvancar(etapaAlvo);
+  };
+
   const btnAvancar = () => {
     if (!proximaEtapa) return;
     if (proximaEtapa === "reuniao")  { setSubModal("reuniao");  return; }
     if (proximaEtapa === "analise")  { setSubModal("analise");  return; }
     if (form.etapa === "analise")    { setSubModal("resultado"); return; }
-    handleAvancar(proximaEtapa);
+    void verificarDocsEAvancar(proximaEtapa);
   };
 
   const tabs: [Tab, string][] = isNovo
@@ -1153,10 +1165,6 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
           {tab === "docs" && lead && (
             <AbaDocumentos
               leadId={lead.id}
-              comConjuge={lead.com_conjuge}
-              dependente={lead.dependente}
-              tipoRenda={lead.tipo_renda}
-              fgts3anos={lead.fgts_3anos}
             />
           )}
           {tab === "historico" && lead && (
@@ -1257,6 +1265,16 @@ export default function ModalLead({ lead, onClose, onSave, onAvancar, onEnviarOb
           </div>
         </div>
       </Modal>
+
+      {avisoDocs && lead && (
+        <ModalAvisoDocumentos
+          nome={lead.nome}
+          etapaLabel={ETAPAS_LEAD.find((e) => e.id === avisoDocs.etapa)?.label ?? avisoDocs.etapa}
+          itens={avisoDocs.itens}
+          onCancelar={() => setAvisoDocs(null)}
+          onAvancar={async () => { const e = avisoDocs.etapa; setAvisoDocs(null); await handleAvancar(e); }}
+        />
+      )}
 
       {/* Sub-modais */}
       {lead && subModal === "pausar" && (

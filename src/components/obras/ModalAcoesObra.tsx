@@ -3,6 +3,7 @@ import { useState } from "react";
 import Modal, { ModalHeader } from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { fmtDate, hojeBR } from "@/lib/utils";
+import { AvisoDocumentosFaltantes } from "@/components/shared/AvisoDocumentos";
 import type { MotivoRetorno, Obra } from "@/types/app.types";
 import toast from "react-hot-toast";
 
@@ -225,6 +226,7 @@ export function ModalMudarEtapa({ obra, destino, onClose, onConcluido, onConfirm
     <Modal onClose={onClose} size="sm" zIndex={1100}>
       <ModalHeader title={`Mover para ${destino.label}`} onClose={onClose} subtitle={<span className="text-[12px] text-slate-500">{obra.cliente}</span>} />
       <div className="p-5 space-y-4">
+        <AvisoDocumentosFaltantes obraId={obra.id} etapa={destino.id} />
         {entrega && (
           <CampoData
             label="Data da entrega *"

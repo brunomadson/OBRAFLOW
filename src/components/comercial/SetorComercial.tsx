@@ -8,11 +8,15 @@ import DashboardComercial from "./DashboardComercial";
 import Pipeline from "./Pipeline";
 import TabelaPropostas from "./TabelaPropostas";
 import TabelaEncerrados from "./TabelaEncerrados";
+import ListaPendenciasDocs from "@/components/shared/ListaPendenciasDocs";
+import { ModalAvisoDocumentos } from "@/components/shared/AvisoDocumentos";
+import { getDocsFaltantes, getPendenciasLeads } from "@/services/documentoCatalogo.service";
+import { ETAPAS_LEAD } from "@/constants/etapas";
 import ModalLead, { ModalAgendarReuniao, ModalAnalise, ModalResultado } from "./ModalLead";
 import { SkeletonCard } from "@/components/ui/Skeleton";
-import type { Lead, EtapaLead, Correspondente } from "@/types/app.types";
+import type { Lead, EtapaLead, Correspondente, DocFaltante } from "@/types/app.types";
 
-type Aba = "dashboard" | "pipeline" | "propostas" | "encerrados";
+type Aba = "dashboard" | "pipeline" | "propostas" | "pendencias" | "encerrados";
 
 // Etapas que exigem dados extras antes de confirmar a movimentação (mesma
 // regra do botão "Avançar" no ModalLead) — mover por drag-and-drop pra uma
@@ -29,6 +33,8 @@ export default function SetorComercial() {
   const [modalLead, setModalLead] = useState<Lead | "novo" | null>(null);
   const [correspondentes, setCorrespondentes] = useState<Correspondente[]>([]);
   const [pendente, setPendente] = useState<{ lead: Lead; novaEtapa: EtapaLead } | null>(null);
+  // Aviso de documentos ao arrastar o card (só aviso: dá para avançar do mesmo jeito)
+  const [avisoMove, setAvisoMove] = useState<{ lead: Lead; etapa: EtapaLead; itens: DocFaltante[] } | null>(null);
 
   useEffect(() => {
     getCorrespondentes().then(setCorrespondentes).catch(() => {});
@@ -59,6 +65,7 @@ export default function SetorComercial() {
     ["dashboard", "Dashboard"],
     ["pipeline",  "Pipeline de Vendas"],
     ["propostas", "Propostas em Andamento"],
+    ["pendencias", "Pendências de documentos"],
     ["encerrados", `Encerrados (${leadsEncerrados.length})`],
   ];
 
@@ -71,7 +78,13 @@ export default function SetorComercial() {
       // original (a etapa nunca chegou a mudar no estado).
       setPendente({ lead, novaEtapa });
     } else {
-      avancarEtapa(leadId, novaEtapa);
+      void (async () => {
+        try {
+          const itens = await getDocsFaltantes({ leadId, etapaAlvo: novaEtapa });
+          if (itens.length > 0) { setAvisoMove({ lead, etapa: novaEtapa, itens }); return; }
+        } catch { /* aviso opcional: segue o fluxo normal */ }
+        await avancarEtapa(leadId, novaEtapa);
+      })();
     }
   };
 
@@ -130,6 +143,14 @@ export default function SetorComercial() {
             {aba === "propostas" && (
               <TabelaPropostas leads={leadsFiltrados} onEdit={setModalLead} />
             )}
+            {aba === "pendencias" && (
+              <ListaPendenciasDocs
+                carregar={getPendenciasLeads}
+                tipo="lead"
+                busca={busca}
+                onAbrir={(id) => { const l = leads.find((x) => x.id === id); if (l) setModalLead(l); }}
+              />
+            )}
             {aba === "encerrados" && (
               <TabelaEncerrados leads={encerradosFiltrados} onEdit={setModalLead} />
             )}
@@ -154,6 +175,16 @@ export default function SetorComercial() {
           onEncerrar={encerrar}
           onReativar={reativar}
           onAbrirLead={(l) => setModalLead(l)}
+        />
+      )}
+
+      {avisoMove && (
+        <ModalAvisoDocumentos
+          nome={avisoMove.lead.nome}
+          etapaLabel={ETAPAS_LEAD.find((e) => e.id === avisoMove.etapa)?.label ?? avisoMove.etapa}
+          itens={avisoMove.itens}
+          onCancelar={() => setAvisoMove(null)}
+          onAvancar={async () => { const m = avisoMove; setAvisoMove(null); await avancarEtapa(m.lead.id, m.etapa); }}
         />
       )}
 

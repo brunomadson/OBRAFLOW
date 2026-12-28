@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import ModalMembro from "./ModalMembro";
+import AbaDocumentosConfig from "./AbaDocumentosConfig";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { GRUPOS_CONFIG, CONFIG_PADRAO, GRUPOS_METAS } from "@/constants/config";
@@ -19,7 +20,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, ConfigPrazos, IndicadorMeta, IntegracaoComStatus, CargoComPermissoes, SetorPermissao } from "@/types/app.types";
 import toast from "react-hot-toast";
 
-type Aba = "prazos" | "metas" | "membros" | "cargos" | "integracoes";
+type Aba = "prazos" | "documentos" | "metas" | "membros" | "cargos" | "integracoes";
 
 /* ---- Aba Metas ---- */
 function AbaMetas() {
@@ -588,7 +589,7 @@ function AbaIntegracoes() {
 /* ---- Main ---- */
 export default function SetorConfiguracoes() {
   const [aba, setAba] = useState<Aba>("prazos");
-  const tabs: [Aba, string][] = [["prazos", "Prazos"], ["metas", "Metas"], ["membros", "Membros"], ["cargos", "Cargos"], ["integracoes", "Integrações"]];
+  const tabs: [Aba, string][] = [["prazos", "Prazos"], ["documentos", "Documentos"], ["metas", "Metas"], ["membros", "Membros"], ["cargos", "Cargos"], ["integracoes", "Integrações"]];
 
   return (
     <div>
@@ -599,6 +600,7 @@ export default function SetorConfiguracoes() {
       </div>
       <div className="p-6 max-w-[1400px] mx-auto">
         {aba === "prazos"      && <AbaPrazos />}
+        {aba === "documentos"  && <AbaDocumentosConfig />}
         {aba === "metas"       && <AbaMetas />}
         {aba === "membros"     && <AbaMembros />}
         {aba === "cargos"      && <AbaCargos />}

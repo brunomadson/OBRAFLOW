@@ -33,6 +33,18 @@ export async function GET() {
     limitMb = plano?.storage_limit_mb ?? null;
   }
 
+  // Sem limite de plano: usa o limite que o usuário definiu em Configurações › Documentos (padrão 1024 MB,
+  // o espaço do plano Free do Supabase).
+  if (limitMb == null) {
+    const { data: cfgRow } = await admin
+      .from("configuracoes")
+      .select("valor")
+      .eq("workspace_id", ctx.workspaceId)
+      .eq("chave", "armazenamento_limite_mb")
+      .maybeSingle<{ valor: number | null }>();
+    limitMb = cfgRow?.valor ?? 1024;
+  }
+
   const usedMb = usedBytes / (1024 * 1024);
   const percentUsed = limitMb ? Math.min(100, Math.round((usedMb / limitMb) * 1000) / 10) : null;
 

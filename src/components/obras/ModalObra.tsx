@@ -1073,10 +1073,6 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
               leadId={obra.lead_id ?? undefined}
               obraId={obra.id}
               etapa={obra.etapa}
-              comConjuge={obra.com_conjuge}
-              dependente={obra.dependente}
-              tipoRenda={obra.tipo_renda}
-              fgts3anos={obra.fgts_3anos}
             />
           )}
 

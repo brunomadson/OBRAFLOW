@@ -617,7 +617,97 @@ export interface Documento {
   usuario_id: string | null;
   ativo: boolean;
   workspace_id?: string | null;
+  // M03 (migration 067)
+  tipo_id?: number | null;
+  emitido_em?: string | null;
+  vence_em?: string | null;
+  origem?: "upload" | "marcado" | "link_drive";
+  marcado_por?: string | null;
+  marcado_em?: string | null;
+  link_externo?: string | null;
   created_at: string;
+}
+
+// ─── Domínio: Catálogo de documentos (M03, migration 067) ─────────────────────
+export interface DocumentoGrupo {
+  slug: string;
+  nome: string;
+  ordem: number;
+  aparece_na_etapa_obra: string | null;
+}
+
+export interface DocumentoTipo {
+  id: number;
+  grupo_slug: string;
+  secao: string;
+  slug: string;
+  nome: string;
+  ordem: number;
+  multiplo: boolean;
+  condicao: "com_conjuge" | "dependente" | "fgts_ou_clt" | null;
+  somente_municipios: string[] | null;
+  obrigatorio: boolean;
+  validade_dias: number | null;
+  aviso_etapa_lead: string | null;
+  aviso_etapa_obra: string | null;
+  aviso_prazo_dias: number | null;
+  exigido_primeira_medicao: boolean;
+  ativo: boolean;
+}
+
+// Situação de um documento para um lead ou uma obra (fn_docs_situacao): só status, nunca o arquivo.
+export interface DocSituacao {
+  tipo_id: number;
+  grupo_slug: string;
+  secao: string;
+  slug: string;
+  nome: string;
+  ordem: number;
+  multiplo: boolean;
+  obrigatorio: boolean;
+  validade_dias: number | null;
+  aviso_etapa: string | null;
+  aviso_agora: boolean;
+  alerta_ativo: boolean;
+  situacao: "faltando" | "enviado" | "vencido";
+  vence_em: string | null;
+  tem_arquivo: boolean;
+  origem: "upload" | "marcado" | "link_drive" | null;
+  marcado_por_nome: string | null;
+  marcado_em: string | null;
+  sem_data: boolean;
+  exigido_primeira_medicao: boolean;
+  lembrete_semanal: boolean;
+  ultimo_lembrete: string | null;
+  proximo_lembrete: string | null;
+}
+
+// O que falta ao entrar numa etapa (fn_docs_faltantes)
+export interface DocFaltante {
+  tipo_id: number;
+  nome: string;
+  secao: string;
+  situacao: "faltando" | "vencido";
+  vence_em: string | null;
+  aviso_etapa: string | null;
+}
+
+// Linha da lista de pendências (vw_docs_pendencias_obras / vw_docs_pendencias_leads)
+export interface PendenciaDoc {
+  workspace_id: string;
+  obra_id?: string;
+  lead_id?: string;
+  cliente: string;
+  etapa: string;
+  tipo_id: number;
+  secao: string;
+  nome: string;
+  situacao: "faltando" | "vencido";
+  vence_em: string | null;
+  aviso_etapa: string | null;
+  alerta_ativo: boolean;
+  lembrete_semanal?: boolean;
+  proximo_lembrete?: string | null;
 }
 
 // ─── Domínio: Histórico ───────────────────────────────────────────────────────

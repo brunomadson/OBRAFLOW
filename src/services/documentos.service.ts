@@ -145,3 +145,67 @@ export async function deleteDocumento(doc: Documento): Promise<void> {
   const { error } = await supabase.from("documentos").update({ ativo: false } as never).eq("id", doc.id);
   if (error) throw error;
 }
+
+// ── "Já tenho (está no Drive)" (M03, migration 067) ───────────────────────────
+// O documento conta como enviado nos avisos, sem arquivo. O banco registra quem marcou e quando
+// e exige a data de emissão (ou de vencimento) quando o tipo de documento vence.
+
+export async function marcarJaTenho(params: {
+  lead_id?: string; obra_id?: string; secao: string; tipo_doc: string;
+  emitido_em?: string | null; vence_em?: string | null;
+}): Promise<Documento> {
+  const { data, error } = await supabase
+    .from("documentos")
+    .insert({
+      lead_id: params.lead_id ?? null,
+      obra_id: params.obra_id ?? null,
+      secao: params.secao,
+      tipo_doc: params.tipo_doc,
+      nome_arquivo: "Já tenho (está no Drive)",
+      tamanho_bytes: 0,
+      mime_type: null,
+      storage_path: "",
+      origem: "marcado",
+      emitido_em: params.emitido_em || null,
+      vence_em: params.vence_em || null,
+    } as never)
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Documento;
+}
+
+// Data de emissão (e/ou de vencimento) de um documento já enviado
+export async function definirDatasDocumento(id: string, datas: { emitido_em?: string | null; vence_em?: string | null }): Promise<void> {
+  const { error } = await supabase
+    .from("documentos")
+    .update({ emitido_em: datas.emitido_em || null, vence_em: datas.vence_em || null } as never)
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+// Vincula o link do arquivo no Drive a um "já tenho" (continua sem upload ao Supabase)
+export async function vincularLinkDocumento(id: string, url: string): Promise<void> {
+  const { error } = await supabase
+    .from("documentos")
+    .update({ origem: "link_drive", link_externo: url } as never)
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+// Anexou o arquivo de quem estava só marcado: o novo documento herda quem/quando marcou e o antigo sai de cena.
+export async function substituirMarcado(marcado: Documento, novo: Documento): Promise<void> {
+  const { error: e1 } = await supabase
+    .from("documentos")
+    .update({ marcado_por: marcado.marcado_por ?? null, marcado_em: marcado.marcado_em ?? null } as never)
+    .eq("id", novo.id);
+  if (e1) throw new Error(e1.message);
+  const { error: e2 } = await supabase.from("documentos").update({ ativo: false } as never).eq("id", marcado.id);
+  if (e2) throw new Error(e2.message);
+}
+
+// Remove só a marcação (não há arquivo para apagar)
+export async function removerMarcado(id: string): Promise<void> {
+  const { error } = await supabase.from("documentos").update({ ativo: false } as never).eq("id", id);
+  if (error) throw new Error(error.message);
+}

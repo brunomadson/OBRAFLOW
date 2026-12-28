@@ -597,6 +597,118 @@ export type Database = {
           },
         ];
       };
+      documento_grupos: {
+        Row: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          aparece_na_etapa_obra: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          aparece_na_etapa_obra?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          workspace_id?: string;
+          slug?: string;
+          nome?: string;
+          ordem?: number;
+          aparece_na_etapa_obra?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documento_grupos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      documento_tipos: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          grupo_slug: string;
+          secao: string;
+          slug: string;
+          nome: string;
+          ordem: number;
+          multiplo: boolean;
+          condicao: string | null;
+          somente_municipios: (string)[] | null;
+          obrigatorio: boolean;
+          validade_dias: number | null;
+          aviso_etapa_lead: string | null;
+          aviso_etapa_obra: string | null;
+          aviso_prazo_dias: number | null;
+          exigido_primeira_medicao: boolean;
+          ativo: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          grupo_slug: string;
+          secao: string;
+          slug: string;
+          nome: string;
+          ordem?: number;
+          multiplo?: boolean;
+          condicao?: string | null;
+          somente_municipios?: (string)[] | null;
+          obrigatorio?: boolean;
+          validade_dias?: number | null;
+          aviso_etapa_lead?: string | null;
+          aviso_etapa_obra?: string | null;
+          aviso_prazo_dias?: number | null;
+          exigido_primeira_medicao?: boolean;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          grupo_slug?: string;
+          secao?: string;
+          slug?: string;
+          nome?: string;
+          ordem?: number;
+          multiplo?: boolean;
+          condicao?: string | null;
+          somente_municipios?: (string)[] | null;
+          obrigatorio?: boolean;
+          validade_dias?: number | null;
+          aviso_etapa_lead?: string | null;
+          aviso_etapa_obra?: string | null;
+          aviso_prazo_dias?: number | null;
+          exigido_primeira_medicao?: boolean;
+          ativo?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documento_tipos_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       documentos: {
         Row: {
           id: string;
@@ -613,6 +725,13 @@ export type Database = {
           ativo: boolean | null;
           workspace_id: string | null;
           servico_id: string | null;
+          tipo_id: number | null;
+          emitido_em: string | null;
+          vence_em: string | null;
+          origem: string;
+          marcado_por: string | null;
+          marcado_em: string | null;
+          link_externo: string | null;
         };
         Insert: {
           id?: string;
@@ -629,6 +748,13 @@ export type Database = {
           ativo?: boolean | null;
           workspace_id?: string | null;
           servico_id?: string | null;
+          tipo_id?: number | null;
+          emitido_em?: string | null;
+          vence_em?: string | null;
+          origem?: string;
+          marcado_por?: string | null;
+          marcado_em?: string | null;
+          link_externo?: string | null;
         };
         Update: {
           id?: string;
@@ -645,6 +771,13 @@ export type Database = {
           ativo?: boolean | null;
           workspace_id?: string | null;
           servico_id?: string | null;
+          tipo_id?: number | null;
+          emitido_em?: string | null;
+          vence_em?: string | null;
+          origem?: string;
+          marcado_por?: string | null;
+          marcado_em?: string | null;
+          link_externo?: string | null;
         };
         Relationships: [
           {
@@ -680,6 +813,20 @@ export type Database = {
             columns: ["servico_id"];
             isOneToOne: false;
             referencedRelation: "servicos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_tipo_id_fkey";
+            columns: ["tipo_id"];
+            isOneToOne: false;
+            referencedRelation: "documento_tipos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "documentos_marcado_por_fkey";
+            columns: ["marcado_por"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -2800,6 +2947,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_docs_pendencias_leads: {
+        Row: {
+          workspace_id: string | null;
+          lead_id: string | null;
+          cliente: string | null;
+          etapa: string | null;
+          tipo_id: number | null;
+          secao: string | null;
+          nome: string | null;
+          situacao: string | null;
+          vence_em: string | null;
+          aviso_etapa: string | null;
+          alerta_ativo: boolean | null;
+        };
+        Relationships: [];
+      };
+      vw_docs_pendencias_obras: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          etapa: string | null;
+          tipo_id: number | null;
+          secao: string | null;
+          nome: string | null;
+          situacao: string | null;
+          vence_em: string | null;
+          aviso_etapa: string | null;
+          alerta_ativo: boolean | null;
+          lembrete_semanal: boolean | null;
+          proximo_lembrete: string | null;
+        };
+        Relationships: [];
+      };
       vw_encerradas_por_motivo: {
         Row: {
           workspace_id: string | null;
@@ -2942,10 +3123,13 @@ export type Database = {
       fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
       fn_data_para_instante: { Args: { p_data: string }; Returns: Json };
       fn_definir_inicio_obra: { Args: { p_data: string; p_obra: string }; Returns: Json };
+      fn_docs_faltantes: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
+      fn_docs_situacao: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
       fn_encerrar_lead: { Args: { p_detalhe?: string; p_em?: string; p_lead: string; p_lembrar_meses?: number; p_motivo: number; p_tipo: string }; Returns: Json };
       fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
       fn_mudar_etapa_obra: { Args: { p_aconteceu_em?: string; p_data_entrega?: string; p_etapa: string; p_forcar?: boolean; p_motivo?: number; p_obra: string; p_obs?: string }; Returns: Json };
+      fn_norm_texto: { Args: { p_texto: string }; Returns: Json };
       fn_pausar_lead: { Args: { p_desde?: string; p_detalhe?: string; p_lead: string; p_motivo: number; p_previsao?: string }; Returns: Json };
       fn_pausar_obra: { Args: { p_desde?: string; p_detalhe?: string; p_motivo: number; p_obra: string; p_previsao?: string }; Returns: Json };
       fn_prorrogar_pausa: { Args: { p_nova_previsao: string; p_obra: string }; Returns: Json };
@@ -2971,6 +3155,7 @@ export type Database = {
       seed_cargos_padrao: { Args: { p_workspace_id: string }; Returns: undefined };
       seed_categorias_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_configuracoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
+      seed_documentos_padrao: { Args: { p_workspace_id: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

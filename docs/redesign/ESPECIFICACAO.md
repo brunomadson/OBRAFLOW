@@ -2903,6 +2903,8 @@ Cada regra tem: código, módulo, tipo (cresceu / preocupa / ação), condição
 
 Começar pelas telas de entrada de dados (novo lançamento, medições) garante que os painéis já nasçam com dados corretos.
 
+**Decisão de 27/12/2026 — Google Drive só no final.** A configuração do Google (conta de serviço, só leitura primeiro) **não acontece agora**. Fica para depois de TODAS as outras migrations e telas, e então é feita de uma vez: (1) configuração no Google, (2) **M03b — importar documentos por link** (a pasta do cliente é lida, o sistema sugere o tipo de cada arquivo e o usuário confirma; sem copiar arquivo), (3) **M11 — pastas por etapa**. Até lá, o botão **"Já tenho (está no Drive)"** da M03 resolve: conta como enviado, registra quem marcou e quando, e permite anexar ou vincular o link depois. As colunas `documentos.origem`, `marcado_por`, `marcado_em` e `link_externo` (migration 067) já deixam o caminho pronto.
+
 ## 7.2 Checklist de testes (rodar ao final)
 
 **Pós-obra, relatório semanal e Drive (v4)**

@@ -475,3 +475,20 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 **Migration 066** (processo anterior do lead reativado, registro de criação do lead e lembretes). O "criou o Lead." só era gravado quando o lead nascia pela tela; o lead reativado, criado pelo banco, ficava sem. Agora um gatilho grava para todo lead novo, e a tela deixou de gravar (senão duplicaria). Os leads que ainda não tinham o registro recebem um, com a data de `leads.created_at` (para os importados, é a data da importação). O lembrete "tentar de novo" ganhou a view `vw_lembretes_tentar_de_novo`, que não inclui quem já foi reativado.
 
 **Anotado para a M08:** lembrete "tentar de novo" (obra e lead) no Hoje e no Comercial; aviso "retomar ou prorrogar" na data prevista da pausa (obra e lead); tela do relatório "perdidos por motivo".
+
+
+### 7.13 M03 (documentos) aplicada; Drive só no final (27/12/2026)
+
+**067 aplicada e testada no Supabase:** conferência `5 | 32 | 2 | 4 | 2 | 3 | 7 | 3 | true | true`; `M03_testes` T1–T18 ok.
+
+**Regras que valem:** documento NUNCA trava (faltando ou vencido é só aviso: ao avançar de etapa, na lista de pendências e nos alertas); validade conta da emissão (ou do vencimento informado) e só Inteiro teor e Certidão de ônus vencem (30 dias); "Já tenho (está no Drive)" conta como enviado sem arquivo; obra Entregue não gera pendência nem alerta; CNO, SCPO e Alvará têm lembrete semanal em Execução até a 1ª medição; quem pode ver a obra ou o lead vê a situação dos documentos mesmo sem permissão de documentos (a função é security definer e nunca devolve caminho nem link do arquivo).
+
+**Telas:** Configurações › Documentos (validade, obrigatório/opcional, etapa de aviso, grupos, lembrete semanal e espaço usado), ficha de lead e de obra lendo o catálogo, "Já tenho", data de emissão ao anexar, aviso ao avançar de etapa (obra e lead) e abas "Pendências de documentos" em Obras e Comercial.
+
+**Espaço:** o plano Free do Supabase tem 1 GB de arquivos e 50 MB por arquivo; em 27/12/2026 o ObraFlow usa 0,72 MB (5 arquivos). A tela de Configurações mostra o que o ObraFlow anexou contra o limite de `armazenamento_limite_mb` (padrão 1024). O consumo total do projeto está no painel do Supabase.
+
+**Google Drive fica para o final** (decisão do Bruno): configuração no Google (conta de serviço, só leitura), M03b (importar por link, com tela de conferência e data de emissão só sugerida) e M11 (pastas por etapa), tudo de uma vez, depois das outras migrations e telas. Até lá vale o "Já tenho".
+
+**Criar tipo de documento (28/12/2026):** Configurações › Documentos ganhou "+ Novo documento" por grupo (nome, grupo, obrigatório/opcional, aceita vários arquivos, validade, etapa de aviso, lembrete, 1ª medição e municípios) e a edição dos municípios. Tipo que já tem documento (arquivo, "já tenho", link, ativo ou removido) **não é apagado, só desativado**; o banco garante isso (migration 068, gatilho em documento_tipos).
+
+**Ainda de fora:** alertas no sino e no Hoje (M08); Alvará, CNO e SCPO cobrados de novo ao pedir a 1ª medição (M04, decisão de 28/12/2026).

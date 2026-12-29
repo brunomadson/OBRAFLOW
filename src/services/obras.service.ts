@@ -52,8 +52,10 @@ export async function createObra(payload: Omit<Obra, "id" | "created_at" | "upda
 }
 
 export async function updateObra(id: string, payload: Partial<Obra>): Promise<Obra> {
+  // historico_etapas é um join (não é coluna) e composicao_inconsistente é coluna calculada pelo banco (063):
+  // mandar qualquer um dos dois derruba o update inteiro.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id: _id, created_at, updated_at, log, medicoes, correspondente, ...rest } = payload as Obra;
+  const { id: _id, created_at, updated_at, log, medicoes, correspondente, historico_etapas, composicao_inconsistente, ...rest } = payload as Obra & { composicao_inconsistente?: boolean };
   const { data, error } = await supabase
     .from("obras")
     .update(rest as never)

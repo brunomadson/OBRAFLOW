@@ -697,7 +697,8 @@ const COM_MURO_LABEL: Record<string, string> = {
 interface Props {
   obra: Obra | null;
   onClose: () => void;
-  onSave: (data: Partial<Obra>, op?: { inicioEm?: string | null }) => Promise<void>;
+  // devolve false quando o salvamento falhou (o hook já mostrou o erro): o modal fica aberto
+  onSave: (data: Partial<Obra>, op?: { inicioEm?: string | null }) => Promise<void | boolean>;
   onAvancar: (id: string, novaEtapa: EtapaObra, op?: OpcoesMudarEtapa) => Promise<boolean>;
   onPausar: (obra: Obra, a: { motivoId: number; detalhe?: string; previsao?: string | null; desde?: string | null }) => Promise<boolean>;
   onRetomar: (obra: Obra) => Promise<boolean>;
@@ -794,7 +795,8 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
     if (isNovo && inicioOutroDia && inicioEm > hojeBR()) { toast.error("A data não pode ser futura."); return; }
     setSaving(true);
     try {
-      await onSave(form, isNovo && inicioOutroDia && inicioEm && inicioEm !== hojeBR() ? { inicioEm } : undefined);
+      const ok = await onSave(form, isNovo && inicioOutroDia && inicioEm && inicioEm !== hojeBR() ? { inicioEm } : undefined);
+      if (ok === false) return;
       toast.success(isNovo ? "Obra criada!" : "Obra atualizada!");
       onClose();
     }

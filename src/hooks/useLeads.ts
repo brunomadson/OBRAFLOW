@@ -67,8 +67,9 @@ export function useLeads() {
         toast.success("Lead cadastrado!");
         return novo;
       }
-    } catch {
-      toast.error("Erro ao salvar lead");
+    } catch (err) {
+      const msg = (err as { message?: string })?.message;
+      toast.error(msg ? `Erro ao salvar lead: ${msg}` : "Erro ao salvar lead");
       return null;
     }
   }, [nomeUsuario]);

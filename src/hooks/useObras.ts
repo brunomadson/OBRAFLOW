@@ -70,8 +70,9 @@ export function useObras() {
         toast.success("Obra criada!");
         return nova;
       }
-    } catch {
-      toast.error("Erro ao salvar obra");
+    } catch (err) {
+      const msg = (err as { message?: string })?.message;
+      toast.error(msg ? `Erro ao salvar obra: ${msg}` : "Erro ao salvar obra");
       return null;
     }
   }, []);

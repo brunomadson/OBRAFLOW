@@ -164,8 +164,8 @@ export default function SetorComercial() {
           lead={modalLead === "novo" ? null : modalLead}
           onClose={() => setModalLead(null)}
           onSave={async (data) => {
-            await salvar(data);
-            setModalLead(null);
+            const r = await salvar(data);
+            if (r) setModalLead(null);
           }}
           onAvancar={async (id, etapa, extras) => { await avancarEtapa(id, etapa, extras); }}
           onEnviarObras={async (id) => { await enviarParaObras(id); }}

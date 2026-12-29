@@ -9,8 +9,11 @@ import StatusBadgeMedicao from "@/components/shared/StatusBadgeMedicao";
 import AbaDocumentos from "@/components/shared/AbaDocumentos";
 import AbaHistorico from "@/components/shared/AbaHistorico";
 import { registrarHistorico } from "@/services/historico.service";
+import { getResumoMedicaoObra } from "@/services/medicoes.service";
+import type { DadosMudancaStatus } from "@/services/medicoes.service";
 import { useAuth } from "@/contexts/AuthContext";
 import ModalMedicao from "./ModalMedicao";
+import BlocoValorExecucao from "./BlocoValorExecucao";
 import { usePermissoes } from "@/hooks/usePermissoes";
 import { ETAPAS_OBRA, FLUXO_OBRA } from "@/constants/etapas";
 import { CIDADES, ENGENHEIROS, MODALIDADES, ORIGENS, ORIGENS_RECURSO, TIPOS_RENDA } from "@/constants/dominios";
@@ -25,7 +28,7 @@ import { calcularCronogramaMensal } from "@/lib/cronogramaFinanceiro";
 import AvisoComposicaoVenda from "@/components/shared/AvisoComposicaoVenda";
 import type {
   Obra, Medicao, EtapaObra, MotivoRetorno, EngCaixaObra, ConformidadeObra, StatusItem, Correspondente, Corretor,
-  ItemComposicaoCusto, EtapaCronogramaMensal, Cliente,
+  ItemComposicaoCusto, EtapaCronogramaMensal, Cliente, StatusMedicao, AvisosMedicao, ResumoMedicaoObra,
 } from "@/types/app.types";
 import toast from "react-hot-toast";
 
@@ -680,9 +683,13 @@ function ConformidadeSection({
   );
 }
 
+// Em branco (null) aparece como traço; 0 digitado aparece como R$ 0
+const fmtBRLouTraco = (v: number | null | undefined) => (v == null ? "—" : fmtBRL(v));
+const fmtPctNum = (n: number) => `${String(Math.round(Number(n) * 100) / 100).replace(".", ",")}%`;
+
 const EMPTY_OBRA: Partial<Obra> = {
   cliente: "", cpf: "", telefone: "", cidade: "", modalidade: MODALIDADES[0], etapa: "projeto",
-  engenheiro: ENGENHEIROS[0] ?? "", renda_bruta: 0, valor_caixa: 0, valor_venda: 0, valor_subsidio: 0,
+  engenheiro: ENGENHEIROS[0] ?? "", renda_bruta: null, valor_caixa: null, valor_venda: null, valor_subsidio: null,
 };
 
 const COM_MURO_OPTS = [
@@ -708,9 +715,13 @@ interface Props {
   onExcluir: (id: string) => Promise<boolean>;
   onSalvarMedicao: (obraId: string, data: Partial<Medicao>) => Promise<void>;
   onRemoverMedicao: (obraId: string, medicaoId: string) => Promise<void>;
+  onMudarStatusMedicao: (medicaoId: string, status: StatusMedicao, op?: {
+    motivoId?: number | null; obs?: string | null; dados?: DadosMudancaStatus;
+  }) => Promise<AvisosMedicao | null>;
+  onRecarregarObra: () => Promise<void> | void;
 }
 
-export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, onRetomar, onProrrogar, onEncerrar, onReativar, onExcluir, onSalvarMedicao, onRemoverMedicao }: Props) {
+export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, onRetomar, onProrrogar, onEncerrar, onReativar, onExcluir, onSalvarMedicao, onRemoverMedicao, onMudarStatusMedicao, onRecarregarObra }: Props) {
   const { pode } = usePermissoes();
   const isNovo   = !obra;
   const [tab, setTab]     = useState<Tab>(isNovo ? "editar" : "perfil");
@@ -816,11 +827,19 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
     } finally { setSaving(false); }
   }, [obra, onExcluir, onClose]);
 
+  const medicoes = obra?.medicoes ?? [];
+  const podeCriarMedicao = obra?.etapa === "execucao" || obra?.etapa === "entregue";
+  const mostraAbaMedicoes = podeCriarMedicao || medicoes.length > 0;
   const tabs: [Tab, string][] = isNovo
     ? [["editar", "Dados"]]
-    : [["perfil", "Perfil"], ["medicoes", "Medições"], ["cronograma", "Cronograma Físico-Financeiro"], ["documentos", "Documentos"], ["historico", "Histórico"], ["editar", "Editar"]];
+    : [["perfil", "Perfil"], ...(mostraAbaMedicoes ? ([["medicoes", "Medições"]] as [Tab, string][]) : []), ["cronograma", "Cronograma Físico-Financeiro"], ["documentos", "Documentos"], ["historico", "Histórico"], ["editar", "Editar"]];
 
-  const medicoes = obra?.medicoes ?? [];
+  const [resumoMed, setResumoMed] = useState<ResumoMedicaoObra | null>(null);
+  const medicoesKey = medicoes.map((m) => `${m.id}:${m.status}:${m.pct_liberada ?? ""}`).join("|");
+  useEffect(() => {
+    if (!obra?.id) return;
+    getResumoMedicaoObra(obra.id).then(setResumoMed).catch(() => setResumoMed(null));
+  }, [obra?.id, medicoesKey]);
   const ETAPAS_POS_CONTRATO = new Set(["contrato", "execucao", "entregue"]);
 
   return (
@@ -904,9 +923,9 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
               {/* Valores — Caixa / Venda / Terreno / Tamanho / Muro */}
               <div className="grid grid-cols-5 gap-2">
                 {[
-                  { label: "Valor Caixa",    valor: fmtBRL(obra.valor_caixa),    cor: "text-blue-500" },
-                  { label: "Valor de Venda", valor: fmtBRL(obra.valor_venda),    cor: "text-emerald-600 font-extrabold" },
-                  { label: "Valor Terreno",  valor: fmtBRL(obra.valor_lote),     cor: "text-amber-600" },
+                  { label: "Valor Caixa",    valor: fmtBRLouTraco(obra.valor_caixa),    cor: "text-blue-500" },
+                  { label: "Valor de Venda", valor: fmtBRLouTraco(obra.valor_venda),    cor: "text-emerald-600 font-extrabold" },
+                  { label: "Valor Terreno",  valor: fmtBRLouTraco(obra.valor_lote),     cor: "text-amber-600" },
                   { label: "Tamanho Imóvel", valor: obra.tamanho_imovel ?? "—",  cor: "text-slate-900" },
                   { label: "Muro",           valor: obra.com_muro ? (COM_MURO_LABEL[obra.com_muro] ?? obra.com_muro) : "—", cor: "text-slate-900" },
                 ].map((f) => (
@@ -917,11 +936,13 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
                 ))}
               </div>
 
+              <BlocoValorExecucao obra={obra} />
+
               {/* Financiado / Recursos Próprios / Lucro Previsto */}
               <div className="grid grid-cols-5 gap-2">
                 {[
-                  { label: "Valor Financiado",  valor: fmtBRL(obra.valor_financiamento), cor: "text-cyan-600" },
-                  { label: "Recursos Próprios",  valor: fmtBRL(obra.recursos_proprios),   cor: "text-slate-700" },
+                  { label: "Valor Financiado",  valor: fmtBRLouTraco(obra.valor_financiamento), cor: "text-cyan-600" },
+                  { label: "Recursos Próprios",  valor: fmtBRLouTraco(obra.recursos_proprios),   cor: "text-slate-700" },
                   { label: "Lucro Previsto (%)", valor: obra.lucro_previsto_pct != null ? `${obra.lucro_previsto_pct}%` : "—", cor: "text-emerald-600" },
                   { label: "Lucro Previsto (R$)", valor: fmtBRL(((obra.valor_venda ?? 0) * (obra.lucro_previsto_pct ?? 0)) / 100), cor: "text-emerald-600 font-extrabold" },
                   { label: "Custo Máximo", valor: fmtBRL((obra.valor_venda ?? 0) - ((obra.valor_venda ?? 0) * (obra.lucro_previsto_pct ?? 0)) / 100), cor: "text-slate-900" },
@@ -1027,8 +1048,22 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
             <div>
               <div className="flex justify-between mb-3">
                 <p className="text-[13px] font-bold text-slate-700">Medições ({medicoes.length})</p>
-                <Button variant="primary" size="sm" onClick={() => setEditMedicao({ medicao: null })}>+ Medição</Button>
+                {podeCriarMedicao
+                  ? <Button variant="primary" size="sm" onClick={() => setEditMedicao({ medicao: null })}>+ Medição</Button>
+                  : <span className="text-[11px] text-slate-400">Só consulta: medição só é criada com a obra em Execução ou Entregue.</span>}
               </div>
+              {resumoMed && (
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <div className="card p-2.5 text-center">
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">% liberado acumulado</p>
+                    <p className="text-[14px] font-extrabold text-emerald-600">{fmtPctNum(resumoMed.pct_liberado_acum)}</p>
+                  </div>
+                  <div className="card p-2.5 text-center">
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Saldo a medir</p>
+                    <p className="text-[14px] font-extrabold text-slate-700">{fmtPctNum(resumoMed.saldo_a_medir)}</p>
+                  </div>
+                </div>
+              )}
               {medicoes.length === 0 ? (
                 <p className="text-slate-400 text-sm text-center py-8">Nenhuma medição cadastrada.</p>
               ) : (
@@ -1049,7 +1084,7 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        {m.status === "paga" && m.valor_liberado != null && (
+                        {(m.status === "liberada" || m.status === "repassada") && m.valor_liberado != null && (
                           <span className="font-bold text-emerald-600 text-[13px]">{fmtBRL(m.valor_liberado)}</span>
                         )}
                         <StatusBadgeMedicao status={m.status} />
@@ -1268,31 +1303,36 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
                 <div className="grid grid-cols-2 gap-3.5">
                   <div>
                     <label className="field-label">Valor Caixa</label>
-                    <CurrencyInput value={form.valor_caixa} onChange={(v) => set("valor_caixa", v)} />
+                    <CurrencyInput permitirVazio value={form.valor_caixa} onChange={(v) => set("valor_caixa", v)} />
                   </div>
                   <div>
                     <label className="field-label">Valor de Venda</label>
-                    <CurrencyInput value={form.valor_venda} onChange={(v) => set("valor_venda", v)} />
+                    <CurrencyInput permitirVazio value={form.valor_venda} onChange={(v) => set("valor_venda", v)} />
                   </div>
                   <div>
                     <label className="field-label">Valor Financiado</label>
-                    <CurrencyInput value={form.valor_financiamento} onChange={(v) => set("valor_financiamento", v)} />
+                    <CurrencyInput permitirVazio value={form.valor_financiamento} onChange={(v) => set("valor_financiamento", v)} />
                   </div>
                   <div>
                     <label className="field-label">Recursos Próprios</label>
-                    <CurrencyInput value={form.recursos_proprios} onChange={(v) => set("recursos_proprios", v)} />
+                    <CurrencyInput permitirVazio value={form.recursos_proprios} onChange={(v) => set("recursos_proprios", v)} />
                   </div>
                   <div>
                     <label className="field-label">Subsídio</label>
-                    <CurrencyInput value={form.valor_subsidio} onChange={(v) => set("valor_subsidio", v)} />
+                    <CurrencyInput permitirVazio value={form.valor_subsidio} onChange={(v) => set("valor_subsidio", v)} />
                   </div>
                   <div>
                     <label className="field-label">Valor Terreno (Lote)</label>
-                    <CurrencyInput value={form.valor_lote} onChange={(v) => set("valor_lote", v)} />
+                    <CurrencyInput permitirVazio value={form.valor_lote} onChange={(v) => set("valor_lote", v)} />
+                    <p className="text-[10px] text-slate-400 mt-1">Terreno na PCI. Em &quot;Terreno próprio&quot;, pode ficar 0.</p>
+                  </div>
+                  <div>
+                    <label className="field-label">Valor da Construção (PCI)</label>
+                    <CurrencyInput permitirVazio value={form.valor_construcao_pci} onChange={(v) => set("valor_construcao_pci", v)} />
                   </div>
                   <div>
                     <label className="field-label">Renda Bruta</label>
-                    <CurrencyInput value={form.renda_bruta} onChange={(v) => set("renda_bruta", v)} />
+                    <CurrencyInput permitirVazio value={form.renda_bruta} onChange={(v) => set("renda_bruta", v)} />
                   </div>
                 </div>
                 <AvisoComposicaoVenda
@@ -1495,6 +1535,8 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
           onClose={() => setEditMedicao(null)}
           onSave={onSalvarMedicao}
           onDelete={editMedicao.medicao?.id ? onRemoverMedicao : undefined}
+          onMudarStatus={onMudarStatusMedicao}
+          onRecarregar={onRecarregarObra}
         />
       )}
 

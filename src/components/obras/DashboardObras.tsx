@@ -33,7 +33,7 @@ function diasAgo(d: string) {
 }
 
 // ── Pizza donut ───────────────────────────────────────────────────────────────
-const STATUS_ORDEM: StatusMedicao[] = ["a_solicitar", "solicitada", "laudo_emitido", "paga"];
+const STATUS_ORDEM: StatusMedicao[] = ["a_solicitar", "solicitada", "laudo_emitido", "liberada", "repassada"];
 
 function PizzaMedicoes({ medicoes }: { medicoes: { status: StatusMedicao }[] }) {
   const contagem = STATUS_ORDEM.map((s) => ({
@@ -196,8 +196,9 @@ export default function DashboardObras({ obras: todasObras }: Props) {
 
     // Medições
     const todasMed = obras.flatMap((o) => (o.medicoes ?? []).map((m) => ({ ...m, obra: o })));
-    const medPend  = todasMed.filter((m) => m.status !== "paga").length;
-    const medPagas = todasMed.filter((m) => m.status === "paga");
+    const medPend  = todasMed.filter((m) => m.status !== "liberada" && m.status !== "repassada").length;
+    // liberada = a Caixa depositou ao cliente; é o que a Caixa já soltou (o repasse ao caixa da empresa é outro número)
+    const medPagas = todasMed.filter((m) => m.status === "liberada" || m.status === "repassada");
 
     // Valor liberado
     const valLiberadoTotal = medPagas.reduce((s, m) => s + (Number(m.valor_liberado) || 0), 0);

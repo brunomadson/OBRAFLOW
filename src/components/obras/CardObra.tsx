@@ -39,7 +39,15 @@ const CardObra = memo(function CardObra({ obra, onClick }: Props) {
   const showDatas  = ETAPAS_POS_CONTRATO.has(obra.etapa);
 
   const medTotal = obra.medicoes?.length ?? 0;
-  const medPagas = obra.medicoes?.filter((m) => m.status === "paga").length ?? 0;
+  const medLiberadas = obra.medicoes?.filter((m) => (m.status === "liberada" || m.status === "repassada")) ?? [];
+  const pctLiberado = medLiberadas.reduce((s, m) => s + Number(m.pct_liberada ?? 0), 0);
+  const qtdRepassadas = medLiberadas.filter((m) => m.status === "repassada").length;
+  const qtdSoLiberadas = medLiberadas.length - qtdRepassadas;
+  const textoMedicoes = medTotal === 0 ? "nenhuma" : medLiberadas.length === 0 ? `${medTotal} em andamento` : [
+    qtdSoLiberadas > 0 ? `${qtdSoLiberadas} liberada${qtdSoLiberadas > 1 ? "s" : ""}` : null,
+    qtdRepassadas > 0 ? `${qtdRepassadas} repassada${qtdRepassadas > 1 ? "s" : ""}` : null,
+    `${String(Math.round(pctLiberado * 100) / 100).replace(".", ",")}%`,
+  ].filter(Boolean).join(" · ");
 
   return (
     <div
@@ -75,7 +83,7 @@ const CardObra = memo(function CardObra({ obra, onClick }: Props) {
         </div>
         <div>
           <span className="text-slate-400">Medições</span>
-          <p className="font-semibold text-slate-700">{medPagas}/{medTotal} pagas</p>
+          <p className="font-semibold text-slate-700">{textoMedicoes}</p>
         </div>
       </div>
 

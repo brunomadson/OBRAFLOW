@@ -333,7 +333,7 @@ export function useNotificacoes(
 
         // ── Valor medido menor que o previsto ──────────────────────────────────
         medicoes
-          .filter((m) => m.status === "paga" && m.pct_liberada != null && m.pct_solicitada != null)
+          .filter((m) => (m.status === "liberada" || m.status === "repassada") && m.pct_liberada != null && m.pct_solicitada != null)
           .forEach((m) => {
             const diff = (m.pct_solicitada as number) - (m.pct_liberada as number);
             if (diff >= 2) {

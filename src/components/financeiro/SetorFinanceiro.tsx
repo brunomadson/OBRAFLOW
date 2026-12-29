@@ -675,7 +675,7 @@ function TabDashboard({ lancamentos, obras, onAbrirPrioridades, onPagar }: {
   const lucroLiq  = totalRec - totalSai;
 
   // Médições pendentes
-  const medicoesPend = obras.filter((o) => !o.encerrada).flatMap((o) => (o.medicoes ?? []).filter((m) => m.status !== "laudo_emitido" && m.status !== "paga")).length;
+  const medicoesPend = obras.filter((o) => !o.encerrada).flatMap((o) => (o.medicoes ?? []).filter((m) => m.status !== "laudo_emitido" && m.status !== "liberada" && m.status !== "repassada")).length;
 
   // Pagamentos
   const pagos   = lancamentos.filter((l) => l.tipo === "saida" && statusReal(l) === "pago");

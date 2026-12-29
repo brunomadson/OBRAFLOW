@@ -368,7 +368,8 @@ export type EtapaObra =
   | "entregue";
 
 export type StatusItem = "pendente" | "concluido" | "nao_necessario";
-export type StatusMedicao = "a_solicitar" | "solicitada" | "laudo_emitido" | "paga";
+// "Paga" do sistema antigo virou "liberada" (a Caixa depositou ao CLIENTE). "repassada" nasce dos repasses (M04).
+export type StatusMedicao = "a_solicitar" | "solicitada" | "laudo_emitido" | "liberada" | "repassada";
 
 export interface ProjetoObra {
   arquitetonico: StatusItem;
@@ -456,8 +457,58 @@ export interface Medicao {
   data_laudo: string | null;
   data_liberacao: string | null;
   historico: MedicaoHistoricoEntry[] | null;
+  numero_pls?: string | null;
+  numero_laudo?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// Cálculo do valor de execução da obra (vw_obra_valor_execucao): base do % de cada medição
+export interface ValorExecucao {
+  obra_id: string;
+  financiado: number | null;
+  terreno_pci: number | null;
+  pct_terreno: number | null;
+  subsidio: number | null;
+  valor_construcao_pci: number | null;
+  calculo_completo: boolean;
+  abatimento_terreno: number | null;
+  valor_execucao: number | null;
+  faltando: string[];
+  terreno_proprio?: boolean;
+  modalidade?: string | null;
+}
+
+// Avisos devolvidos ao mudar o status de uma medição (nunca travam)
+export interface AvisosMedicao {
+  valor?: { esperado: number; informado: number; diferenca_pct: number };
+  documentos?: { nome: string; situacao: string }[];
+}
+
+export interface MedicaoASolicitar {
+  workspace_id: string;
+  obra_id: string;
+  cliente: string;
+  medicao_id: string | null;
+  tipo: "automatica" | "gravada";
+  dias: number | null;
+  motivo: string;
+}
+
+export interface ExecucaoAConfirmar {
+  workspace_id: string;
+  obra_id: string;
+  cliente: string;
+  entrou_em: string;
+}
+
+export interface MedicaoHistoricoLinha {
+  id: number;
+  de: string | null;
+  para: string;
+  observacao: string | null;
+  em: string;
+  motivo: { nome: string } | null;
 }
 
 // Motivos configuráveis (pausa, encerramento, retorno de etapa...) — tabela motivos_retorno (M01)
@@ -492,6 +543,7 @@ export interface Obra {
   valor_caixa: number | null;
   valor_venda: number | null;
   valor_lote: number | null;
+  valor_construcao_pci?: number | null;
   valor_subsidio: number | null;
   valor_financiamento: number | null;
   recursos_proprios: number | null;
@@ -831,4 +883,15 @@ export interface IntegracaoComStatus extends Integracao {
   status: StatusIntegracao;
   temProvider: boolean; // tem implementação real registrada (Sprint 11.1)? se não, botão "Conectar" fica desabilitado.
   lastSync: string | null;
+}
+
+// Resumo das medições da obra (vw_obra_medicao_resumo)
+export interface ResumoMedicaoObra {
+  obra_id: string;
+  pct_liberado_acum: number;
+  saldo_a_medir: number;
+  qtd_medicoes: number;
+  valor_liberado_total: number;
+  repassado_total: number;
+  a_receber_total: number;
 }

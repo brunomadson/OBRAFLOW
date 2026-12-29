@@ -1,16 +1,18 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import StatusBadgeMedicao from "@/components/shared/StatusBadgeMedicao";
 import { STATUS_MEDICAO_COR, STATUS_MEDICAO_LABEL } from "@/constants/dominios";
 import { fmtBRL } from "@/lib/utils";
-import type { Obra, Medicao, StatusMedicao } from "@/types/app.types";
+import { getMedicoesASolicitar } from "@/services/medicoes.service";
+import type { Obra, Medicao, StatusMedicao, MedicaoASolicitar } from "@/types/app.types";
 
 interface Props {
   obras: Obra[];
   onEditMedicao: (obra: Obra, medicao: Medicao) => void;
+  onAbrirObra: (obraId: string) => void;
 }
 
-const ORDEM_STATUS: StatusMedicao[] = ["a_solicitar", "solicitada", "laudo_emitido", "paga"];
+const ORDEM_STATUS: StatusMedicao[] = ["a_solicitar", "solicitada", "laudo_emitido", "liberada", "repassada"];
 
 function fmtDH(iso: string | undefined | null) {
   if (!iso) return "—";
@@ -20,8 +22,11 @@ function fmtDH(iso: string | undefined | null) {
   });
 }
 
-export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
+export default function AbaMedicoes({ obras, onEditMedicao, onAbrirObra }: Props) {
   const [filtroStatus, setFiltroStatus] = useState<StatusMedicao | null>(null);
+  // "A solicitar" calculado pelo banco: obras em Execução há tempo sem medir + medições gravadas nesse status
+  const [aSolicitar, setASolicitar] = useState<MedicaoASolicitar[]>([]);
+  useEffect(() => { getMedicoesASolicitar().then(setASolicitar).catch(() => setASolicitar([])); }, [obras]);
 
   const todas = useMemo(() => {
     return obras
@@ -34,19 +39,20 @@ export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
     ? todas.filter((m) => m.status === filtroStatus)
     : todas;
 
-  const totalPago = todas.filter((m) => m.status === "paga").reduce((s, m) => s + (Number(m.valor_liberado) || 0), 0);
+  const totalLiberado = todas.filter((m) => m.status === "liberada" || m.status === "repassada").reduce((s, m) => s + (Number(m.valor_liberado) || 0), 0);
 
   const kpis: { status: StatusMedicao; label: string; cor: string; topCor: string }[] = [
     { status: "a_solicitar",  label: "A Solicitar",   cor: STATUS_MEDICAO_COR.a_solicitar,  topCor: "border-t-slate-400" },
     { status: "solicitada",   label: "Solicitado",    cor: STATUS_MEDICAO_COR.solicitada,   topCor: "border-t-blue-500" },
     { status: "laudo_emitido",label: "Laudo Emitido", cor: STATUS_MEDICAO_COR.laudo_emitido,topCor: "border-t-orange-500" },
-    { status: "paga",         label: "Pagas",         cor: STATUS_MEDICAO_COR.paga,         topCor: "border-t-emerald-500" },
+    { status: "liberada",    label: "Liberadas",     cor: STATUS_MEDICAO_COR.liberada,     topCor: "border-t-emerald-500" },
+    { status: "repassada",   label: "Repassadas",    cor: STATUS_MEDICAO_COR.repassada,    topCor: "border-t-violet-500" },
   ];
 
   return (
     <div>
       {/* KPI cards — clicáveis como funil */}
-      <div className="grid grid-cols-5 gap-3 mb-5">
+      <div className="grid grid-cols-6 gap-3 mb-5">
         {kpis.map((k) => {
           const count = todas.filter((m) => m.status === k.status).length;
           const ativo = filtroStatus === k.status;
@@ -75,9 +81,25 @@ export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
         {/* Total Liberado */}
         <div className="card p-4 border-t-[3px] border-t-purple-500">
           <p className="section-title mb-1.5 text-[11px]">Total Liberado</p>
-          <p className="text-[18px] font-extrabold text-slate-900">{fmtBRL(totalPago)}</p>
+          <p className="text-[18px] font-extrabold text-slate-900">{fmtBRL(totalLiberado)}</p>
         </div>
       </div>
+
+      {aSolicitar.length > 0 && (
+        <div className="card p-4 mb-5 border-l-[3px] border-l-amber-400">
+          <p className="text-[12px] font-bold text-slate-700 mb-2">A solicitar agora ({aSolicitar.length})</p>
+          <ul className="space-y-1">
+            {aSolicitar.map((a, i) => (
+              <li key={a.obra_id + "-" + (a.medicao_id ?? i)} className="flex items-center justify-between gap-3 text-[12px]">
+                <button type="button" onClick={() => onAbrirObra(a.obra_id)} className="font-semibold text-slate-800 hover:underline text-left">
+                  {a.cliente}
+                </button>
+                <span className="text-slate-500">{a.motivo}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Indicador de filtro ativo */}
       {filtroStatus && (
@@ -104,7 +126,7 @@ export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-100">
-                {["Obra / Cliente", "Descrição", "% Solicitada", "% Liberada", "Última Atualização", "Valor Pago", "Status", ""].map((h) => (
+                {["Obra / Cliente", "Descrição", "% Solicitada", "% Liberada", "Última Atualização", "Valor Liberado", "Status", ""].map((h) => (
                   <th key={h} className="px-3.5 py-2.5 text-left text-[11px] font-bold text-slate-500 tracking-wide">{h}</th>
                 ))}
               </tr>
@@ -138,7 +160,7 @@ export default function AbaMedicoes({ obras, onEditMedicao }: Props) {
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 font-bold text-emerald-600">
-                    {m.status === "paga" && m.valor_liberado != null ? fmtBRL(m.valor_liberado) : "—"}
+                    {(m.status === "liberada" || m.status === "repassada") && m.valor_liberado != null ? fmtBRL(m.valor_liberado) : "—"}
                   </td>
                   <td className="px-3.5 py-2.5"><StatusBadgeMedicao status={m.status} /></td>
                   <td className="px-3.5 py-2.5">

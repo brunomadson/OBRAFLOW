@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import ModalMembro from "./ModalMembro";
 import AbaDocumentosConfig from "./AbaDocumentosConfig";
+import CartaoPctTerreno from "./CartaoPctTerreno";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { GRUPOS_CONFIG, CONFIG_PADRAO, GRUPOS_METAS } from "@/constants/config";
@@ -156,6 +157,7 @@ function AbaPrazos() {
           </div>
         </div>
       ))}
+      <CartaoPctTerreno />
       <div className="flex gap-2">
         <Button variant="primary" onClick={handleSave} loading={saving}>Salvar Configurações</Button>
         <Button variant="secondary" onClick={handleRestaurarPadrao} disabled={saving}>Restaurar Padrão</Button>

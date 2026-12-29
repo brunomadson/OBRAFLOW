@@ -8,14 +8,16 @@ import AbaObras from "./AbaObras";
 import AbaMedicoes from "./AbaMedicoes";
 import ModalObra from "./ModalObra";
 import ListaPendenciasDocs from "@/components/shared/ListaPendenciasDocs";
+import ListaExecucaoAConfirmar from "./ListaExecucaoAConfirmar";
+import { getExecucaoAConfirmar } from "@/services/medicoes.service";
 import { getPendenciasObras } from "@/services/documentoCatalogo.service";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import type { EtapaObra } from "@/types/app.types";
 
-type Aba = "dashboard" | "obras" | "medicoes" | "pendencias";
+type Aba = "dashboard" | "obras" | "medicoes" | "pendencias" | "execucao";
 
 export default function SetorObras() {
-  const { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao } = useObras();
+  const { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao, mudarStatusMedicao, recarregarObra, reload } = useObras();
   const { pode } = usePermissoes();
   const searchParams = useSearchParams();
   const obraParam = searchParams.get("obra");
@@ -39,11 +41,17 @@ export default function SetorObras() {
       ? null
       : obras.find((o) => o.id === modalObraId) ?? null;
 
+  // Quantas obras em Execução ainda precisam ter a data de início confirmada (aparece no nome da aba)
+  const [qtdExecucao, setQtdExecucao] = useState(0);
+  const contarExecucao = () => { getExecucaoAConfirmar().then((r) => setQtdExecucao(r.length)).catch(() => {}); };
+  useEffect(() => { contarExecucao(); }, []);
+
   const tabs: [Aba, string][] = [
     ["dashboard", "Dashboard"],
     ["obras",     "Obras"],
     ["medicoes",  "Medições"],
     ["pendencias", "Pendências de documentos"],
+    ["execucao", qtdExecucao > 0 ? "Confirmar Execução (" + qtdExecucao + ")" : "Confirmar Execução"],
   ];
 
   return (
@@ -83,6 +91,9 @@ export default function SetorObras() {
             {aba === "obras" && (
               <AbaObras obras={obras} busca={busca} onEdit={(obra) => setModalObraId(obra.id)} />
             )}
+            {aba === "execucao" && (
+              <ListaExecucaoAConfirmar onAbrir={(id) => setModalObraId(id)} onMudou={() => { contarExecucao(); void reload(); }} />
+            )}
             {aba === "pendencias" && (
               <ListaPendenciasDocs carregar={getPendenciasObras} tipo="obra" busca={busca} onAbrir={(id) => setModalObraId(id)} />
             )}
@@ -90,6 +101,7 @@ export default function SetorObras() {
               <AbaMedicoes
                 obras={obras}
                 onEditMedicao={(obra, _m) => { void _m; setModalObraId(obra.id); }}
+                onAbrirObra={(id) => setModalObraId(id)}
               />
             )}
           </>
@@ -116,6 +128,8 @@ export default function SetorObras() {
           }}
           onSalvarMedicao={async (obraId, data) => { await salvarMedicao(obraId, data); }}
           onRemoverMedicao={removerMedicao}
+          onMudarStatusMedicao={(medicaoId, status, op) => (modalObraId && modalObraId !== "nova" ? mudarStatusMedicao(modalObraId, medicaoId, status, op) : Promise.resolve(null))}
+          onRecarregarObra={async () => { if (modalObraId && modalObraId !== "nova") await recarregarObra(modalObraId); }}
         />
       )}
     </div>

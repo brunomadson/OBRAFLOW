@@ -585,6 +585,15 @@ returns table(nome text) language sql stable as $$
 
 **O que procurar na migration antiga:** tabela de medições com `descricao` (ex.: "PLS 02"), `% solicitada`, `% liberada`, `status` ('A Solicitar', 'Solicitado', 'Laudo Emitido', 'Paga'), `data de envio`, `valor pago`, `data de pagamento`, e o histórico de status já existente.
 
+**Decisões de 28/12/2026 (Bruno) que valem para a M04:**
+- **Repasse = tabela `recebimentos`** (migration 048), reaproveitada em vez de criar `medicao_repasses`. O banco cria o lançamento de entrada ("Medição Caixa" / "Adiantamento cliente"), valida a soma e move a medição entre `liberada` e `repassada`.
+- **Base da medição = VALOR DE EXECUÇÃO** (o que vai para a obra), não o valor da Caixa nem o de venda:
+  `valor de execução = valor financiado − (pct_terreno × valor do terreno na PCI) + subsídio`, com `pct_terreno` = 80 (Configurações, `pct_terreno_financiado`). Exemplo: 160.000 − 32.000 + 2.000 = 130.000; medição de 30% = 39.000 esperado.
+  Obra em **terreno próprio** (modalidade "Terreno próprio") tem terreno 0 de verdade: execução = financiado + subsídio. Em "Aquisição de terreno e Construção" o terreno da PCI (`obras.valor_lote`) é obrigatório. Valor em branco desliga a previsão da obra (a ficha mostra o que falta).
+- O valor esperado é só **previsão** (quanto vai cair; fluxo de caixa). Ao liberar, % e valor que realmente caiu são obrigatórios; diferença acima de 2% só avisa.
+- "A solicitar" automático só conta obras com a data de início da Execução **confirmada**; entradas do lote importado (antes de 17/07/2026) vão para a lista "confirmar data de início da Execução".
+- Na **1ª medição** da obra, ao ficar "solicitada", avisa o que falta de Alvará, CNO e SCPO (só aviso).
+
 **Mudança de significado (importante)**
 
 | Hoje | Passa a ser | Motivo |

@@ -4,11 +4,12 @@ import {
   getObras, getObra, definirInicioObra, createObra, updateObra, deleteObra, registrarLogObra, upsertMedicao, deleteMedicao, ordenarPorNome,
   mudarEtapaObra, pausarObra, retomarObra, prorrogarPausa, encerrarObra, reativarObra, type OpcoesMudarEtapa,
 } from "@/services/obras.service";
+import { mudarStatusMedicao as mudarStatusMedicaoSvc } from "@/services/medicoes.service";
 import { registrarHistorico } from "@/services/historico.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { ETAPAS_OBRA } from "@/constants/etapas";
 import { STATUS_MEDICAO_LABEL } from "@/constants/dominios";
-import type { Obra, Medicao, EtapaObra } from "@/types/app.types";
+import type { Obra, Medicao, EtapaObra, StatusMedicao, AvisosMedicao } from "@/types/app.types";
 import toast from "react-hot-toast";
 
 function labelEtapaObra(etapa: string) {
@@ -132,6 +133,32 @@ export function useObras() {
     return ok ? leadId : null;
   }, [executar]);
 
+  // Status da medição muda SÓ pelo banco (campos obrigatórios, 100% por obra, motivo ao voltar, avisos).
+  // Devolve os avisos (valor diferente do esperado, documentos da 1ª medição) ou null se deu erro.
+  const mudarStatusMedicao = useCallback(async (
+    obraId: string, medicaoId: string, status: StatusMedicao,
+    op: Parameters<typeof mudarStatusMedicaoSvc>[2] = {},
+  ): Promise<AvisosMedicao | null> => {
+    try {
+      const obra = obras.find((o) => o.id === obraId);
+      const med = obra?.medicoes?.find((m) => m.id === medicaoId);
+      const antigo = med?.status;
+      const avisos = await mudarStatusMedicaoSvc(medicaoId, status, op);
+      await recarregarObra(obraId);
+      toast.success("Medição: " + (STATUS_MEDICAO_LABEL[status] ?? status));
+      await registrarHistorico({
+        obra_id: obraId, lead_id: obra?.lead_id ?? null, servico_id: null,
+        tipo: "medicao",
+        acao: "alterou o status da Medição \"" + (med?.nome || "Medição") + "\" de \"" + (STATUS_MEDICAO_LABEL[antigo ?? ""] ?? antigo ?? "—") + "\" para \"" + (STATUS_MEDICAO_LABEL[status] ?? status) + "\".",
+        usuario_nome: nomeUsuario, usuario_id: null, setor: "obras", etapa: obra?.etapa ?? null,
+      }).catch(() => {});
+      return avisos;
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível mudar o status da medição");
+      return null;
+    }
+  }, [obras, nomeUsuario, recarregarObra]);
+
   const excluir = useCallback(async (obra: Obra): Promise<boolean> => {
     try {
       await deleteObra(obra.id);
@@ -224,5 +251,5 @@ export function useObras() {
     }
   }, [obras, nomeUsuario]);
 
-  return { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao, reload: load };
+  return { obras, loading, salvar, avancarEtapa, pausar, retomar, prorrogar, encerrar, reativar, excluir, salvarMedicao, removerMedicao, mudarStatusMedicao, recarregarObra, reload: load };
 }

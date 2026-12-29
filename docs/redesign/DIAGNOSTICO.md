@@ -492,3 +492,16 @@ Ao preparar a M05 descobri que **várias tabelas têm registros sem `workspace_i
 **Criar tipo de documento (28/12/2026):** Configurações › Documentos ganhou "+ Novo documento" por grupo (nome, grupo, obrigatório/opcional, aceita vários arquivos, validade, etapa de aviso, lembrete, 1ª medição e municípios) e a edição dos municípios. Tipo que já tem documento (arquivo, "já tenho", link, ativo ou removido) **não é apagado, só desativado**; o banco garante isso (migration 068, gatilho em documento_tipos).
 
 **Ainda de fora:** alertas no sino e no Hoje (M08); Alvará, CNO e SCPO cobrados de novo ao pedir a 1ª medição (M04, decisão de 28/12/2026).
+
+
+### 7.14 M04 (medições) — migrations 069, 070 e 071 e telas (28/12/2026)
+
+**Aplicadas e testadas no Supabase:** 069 (`80 | 0 | 0 | true | 2 | 2 | 20 | 20 | 13`; M04a T1–T9), 070 (`4 | 10 | 20 | 5 | 3 | true | true`; M04b T1–T10). A 071 (terreno próprio) está escrita e testada localmente (M04c T1–T5), aguardando aplicação.
+
+**Dados:** as 2 medições de teste do MOISÉS foram apagadas; as 10 "paga" órfãs viraram "liberada". Das 20 obras em Execução, nenhuma tem o Valor Financiado preenchido (a previsão fica desligada até preencher); 10 têm a data de início da Execução vinda do lote importado e esperam confirmação.
+
+**Telas:** ficha da obra com o valor de execução aberto e o campo "Valor da Construção (PCI)"; modal de medição com o fluxo novo (a solicitar → solicitada → laudo emitido → liberada → repassada), previsão e valor esperado como sugestão editável, motivo ao voltar, histórico de status e "Registrar repasse"; aba Medições com "a solicitar agora"; aba "Confirmar Execução"; % do terreno em Configurações › Prazos.
+
+**Ainda de fora:** painel "A receber dos clientes" e a pizza do período (fase de telas); alertas do sino e do Hoje para "a solicitar", "liberada sem repasse" e lembrete de CNO/SCPO/Alvará (M08).
+
+**Ajustes após o teste local (29/12/2026), migration 072:** medição só é criada com a obra em Execução (o banco recusa; as que já existem ficam), mensagem do limite de 100% sem o "60.%" (fn_fmt_pct), terreno próprio reconhecido por "contém terreno próprio". Na tela: campo de valor em branco grava null (em branco ≠ 0) na ficha da obra e no lead, medição liberada mostra "Solicitado X% · Liberado Y%", a aba Medições da obra mostra % liberado acumulado e saldo a medir, e os botões de voltar somem enquanto houver repasses.

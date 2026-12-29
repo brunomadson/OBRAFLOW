@@ -81,14 +81,16 @@ export const STATUS_MEDICAO_LABEL: Record<string, string> = {
   a_solicitar:  "A Solicitar",
   solicitada:   "Solicitado",
   laudo_emitido:"Laudo Emitido",
-  paga:         "Paga",
+  liberada:     "Liberada",
+  repassada:    "Repassada",
 };
 
 export const STATUS_MEDICAO_COR: Record<string, string> = {
   a_solicitar:  "#94A3B8",
   solicitada:   "#3B82F6",
   laudo_emitido:"#F97316",
-  paga:         "#10B981",
+  liberada:     "#10B981",
+  repassada:    "#8B5CF6",
 };
 
 export const STATUS_ITEM_LABEL: Record<string, string> = {

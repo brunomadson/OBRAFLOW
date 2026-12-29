@@ -1583,6 +1583,64 @@ export type Database = {
           },
         ];
       };
+      medicao_status_historico: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          medicao_id: string;
+          de: string | null;
+          para: string;
+          motivo_id: number | null;
+          observacao: string | null;
+          usuario_id: string | null;
+          em: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          medicao_id: string;
+          de?: string | null;
+          para: string;
+          motivo_id?: number | null;
+          observacao?: string | null;
+          usuario_id?: string | null;
+          em?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          medicao_id?: string;
+          de?: string | null;
+          para?: string;
+          motivo_id?: number | null;
+          observacao?: string | null;
+          usuario_id?: string | null;
+          em?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicao_status_historico_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicao_status_historico_medicao_id_fkey";
+            columns: ["medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicao_status_historico_motivo_id_fkey";
+            columns: ["motivo_id"];
+            isOneToOne: false;
+            referencedRelation: "motivos_retorno";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       medicoes: {
         Row: {
           id: string;
@@ -1603,6 +1661,8 @@ export type Database = {
           data_laudo: string | null;
           data_liberacao: string | null;
           historico: Json | null;
+          numero_pls: string | null;
+          numero_laudo: string | null;
         };
         Insert: {
           id?: string;
@@ -1623,6 +1683,8 @@ export type Database = {
           data_laudo?: string | null;
           data_liberacao?: string | null;
           historico?: Json | null;
+          numero_pls?: string | null;
+          numero_laudo?: string | null;
         };
         Update: {
           id?: string;
@@ -1643,6 +1705,8 @@ export type Database = {
           data_laudo?: string | null;
           data_liberacao?: string | null;
           historico?: Json | null;
+          numero_pls?: string | null;
+          numero_laudo?: string | null;
         };
         Relationships: [
           {
@@ -1746,6 +1810,7 @@ export type Database = {
           observacao: string | null;
           usuario_id: string | null;
           created_at: string;
+          data_confirmada: boolean;
         };
         Insert: {
           id: number;
@@ -1759,6 +1824,7 @@ export type Database = {
           observacao?: string | null;
           usuario_id?: string | null;
           created_at?: string;
+          data_confirmada?: boolean;
         };
         Update: {
           id?: number;
@@ -1772,6 +1838,7 @@ export type Database = {
           observacao?: string | null;
           usuario_id?: string | null;
           created_at?: string;
+          data_confirmada?: boolean;
         };
         Relationships: [
           {
@@ -1975,6 +2042,7 @@ export type Database = {
           valor_fgts: number;
           data_entrega: string | null;
           composicao_inconsistente: boolean | null;
+          valor_construcao_pci: number | null;
         };
         Insert: {
           id?: string;
@@ -2050,6 +2118,7 @@ export type Database = {
           valor_fgts?: number;
           data_entrega?: string | null;
           composicao_inconsistente?: boolean | null;
+          valor_construcao_pci?: number | null;
         };
         Update: {
           id?: string;
@@ -2125,6 +2194,7 @@ export type Database = {
           valor_fgts?: number;
           data_entrega?: string | null;
           composicao_inconsistente?: boolean | null;
+          valor_construcao_pci?: number | null;
         };
         Relationships: [
           {
@@ -2352,6 +2422,7 @@ export type Database = {
           obs: string | null;
           created_at: string;
           created_by: string | null;
+          conta_bancaria_id: string | null;
         };
         Insert: {
           id?: string;
@@ -2366,6 +2437,7 @@ export type Database = {
           obs?: string | null;
           created_at?: string;
           created_by?: string | null;
+          conta_bancaria_id?: string | null;
         };
         Update: {
           id?: string;
@@ -2380,6 +2452,7 @@ export type Database = {
           obs?: string | null;
           created_at?: string;
           created_by?: string | null;
+          conta_bancaria_id?: string | null;
         };
         Relationships: [
           {
@@ -2415,6 +2488,13 @@ export type Database = {
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_conta_bancaria_id_fkey";
+            columns: ["conta_bancaria_id"];
+            isOneToOne: false;
+            referencedRelation: "contas_bancarias";
             referencedColumns: ["id"];
           },
         ];
@@ -3005,6 +3085,15 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_execucao_data_a_confirmar: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          entrou_em: string | null;
+        };
+        Relationships: [];
+      };
       vw_financeiro_pendencias: {
         Row: {
           workspace_id: string | null;
@@ -3012,6 +3101,8 @@ export type Database = {
           sem_categoria_valor: number | null;
           sem_obra_qtd: number | null;
           sem_obra_valor: number | null;
+          liberadas_sem_repasse_qtd: number | null;
+          liberadas_sem_repasse_valor: number | null;
         };
         Relationships: [];
       };
@@ -3079,6 +3170,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_medicao_saldo: {
+        Row: {
+          workspace_id: string | null;
+          medicao_id: string | null;
+          obra_id: string | null;
+          numero: string | null;
+          status: string | null;
+          pct_solicitada: number | null;
+          pct_liberada: number | null;
+          valor_execucao: number | null;
+          valor_esperado: number | null;
+          valor_liberado: number | null;
+          data_liberacao: string | null;
+          repassado: number | null;
+          a_receber: number | null;
+          dias_sem_repasse: number | null;
+        };
+        Relationships: [];
+      };
+      vw_medicoes_a_solicitar: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          medicao_id: string | null;
+          tipo: string | null;
+          dias: number | null;
+          motivo: string | null;
+        };
+        Relationships: [];
+      };
+      vw_medicoes_liberadas_sem_repasse: {
+        Row: {
+          workspace_id: string | null;
+          medicao_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          numero: string | null;
+          valor_liberado: number | null;
+          repassado: number | null;
+          a_receber: number | null;
+          data_liberacao: string | null;
+          dias_sem_repasse: number | null;
+        };
+        Relationships: [];
+      };
       vw_obra_cadastro_incompleto: {
         Row: {
           workspace_id: string | null;
@@ -3086,6 +3223,21 @@ export type Database = {
           cliente: string | null;
           etapa: string | null;
           faltando: (string)[] | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_medicao_resumo: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          pct_liberado_acum: number | null;
+          saldo_a_medir: number | null;
+          qtd_medicoes: number | null;
+          ultima_medicao_em: string | null;
+          dias_sem_medicao: number | null;
+          valor_liberado_total: number | null;
+          repassado_total: number | null;
+          a_receber_total: number | null;
         };
         Relationships: [];
       };
@@ -3117,10 +3269,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_obra_valor_execucao: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          financiado: number | null;
+          terreno_pci: number | null;
+          pct_terreno: number | null;
+          subsidio: number | null;
+          valor_construcao_pci: number | null;
+          calculo_completo: boolean | null;
+          abatimento_terreno: number | null;
+          valor_execucao: number | null;
+          faltando: (string)[] | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
       fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
+      fn_confirmar_inicio_execucao: { Args: { p_data: string; p_obra: string }; Returns: Json };
       fn_data_para_instante: { Args: { p_data: string }; Returns: Json };
       fn_definir_inicio_obra: { Args: { p_data: string; p_obra: string }; Returns: Json };
       fn_docs_faltantes: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
@@ -3128,7 +3297,9 @@ export type Database = {
       fn_encerrar_lead: { Args: { p_detalhe?: string; p_em?: string; p_lead: string; p_lembrar_meses?: number; p_motivo: number; p_tipo: string }; Returns: Json };
       fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
+      fn_medicoes_por_status: { Args: { p_fim: string; p_ini: string }; Returns: Json };
       fn_mudar_etapa_obra: { Args: { p_aconteceu_em?: string; p_data_entrega?: string; p_etapa: string; p_forcar?: boolean; p_motivo?: number; p_obra: string; p_obs?: string }; Returns: Json };
+      fn_mudar_status_medicao: { Args: { p_dados?: Json; p_medicao: string; p_motivo?: number; p_obs?: string; p_status: string }; Returns: Json };
       fn_norm_texto: { Args: { p_texto: string }; Returns: Json };
       fn_pausar_lead: { Args: { p_desde?: string; p_detalhe?: string; p_lead: string; p_motivo: number; p_previsao?: string }; Returns: Json };
       fn_pausar_obra: { Args: { p_desde?: string; p_detalhe?: string; p_motivo: number; p_obra: string; p_previsao?: string }; Returns: Json };
@@ -3142,6 +3313,9 @@ export type Database = {
       fn_retomar_obra: { Args: { p_obra: string }; Returns: Json };
       fn_salvar_lancamento: { Args: { p_payload: Json }; Returns: Json };
       fn_sem_obra_e_custo_geral: { Args: { p_grupo: string }; Returns: Json };
+      fn_status_medicao_pelos_repasses: { Args: { p_medicao: string }; Returns: Json };
+      fn_tipo_documento_em_uso: { Args: { p_tipo_id: number }; Returns: Json };
+      fn_valor_esperado: { Args: { p_obra: string; p_pct: number }; Returns: Json };
       get_my_workspace_id: { Args: Record<PropertyKey, never>; Returns: string };
       get_workspace_access_status: { Args: Record<PropertyKey, never>; Returns: string };
       has_feature: { Args: { p_feature_codigo: string; p_workspace_id: string }; Returns: boolean };
@@ -3156,6 +3330,7 @@ export type Database = {
       seed_categorias_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_configuracoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_documentos_padrao: { Args: { p_workspace_id: string }; Returns: Json };
+      seed_medicoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

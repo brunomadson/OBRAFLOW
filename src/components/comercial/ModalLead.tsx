@@ -845,31 +845,31 @@ function FormLead({
           </div>
           <div>
             <label className="field-label">Renda Bruta (R$)</label>
-            <CurrencyInput value={lead.renda_bruta} onChange={(v) => set("renda_bruta", v)} placeholder="Ex: 3500" />
+            <CurrencyInput permitirVazio value={lead.renda_bruta} onChange={(v) => set("renda_bruta", v)} placeholder="Ex: 3500" />
           </div>
           <div>
             <label className="field-label">Valor do Terreno (R$)</label>
-            <CurrencyInput value={lead.valor_lote} onChange={(v) => set("valor_lote", v)} placeholder="Ex: 40000" />
+            <CurrencyInput permitirVazio value={lead.valor_lote} onChange={(v) => set("valor_lote", v)} placeholder="Ex: 40000" />
           </div>
           <div>
             <label className="field-label">Valor Caixa (R$)</label>
-            <CurrencyInput value={lead.valor_caixa} onChange={(v) => set("valor_caixa", v)} placeholder="Ex: 120000" />
+            <CurrencyInput permitirVazio value={lead.valor_caixa} onChange={(v) => set("valor_caixa", v)} placeholder="Ex: 120000" />
           </div>
           <div>
             <label className="field-label">Valor Financiado (R$)</label>
-            <CurrencyInput value={lead.valor_financiamento} onChange={(v) => set("valor_financiamento", v)} placeholder="Ex: 110000" />
+            <CurrencyInput permitirVazio value={lead.valor_financiamento} onChange={(v) => set("valor_financiamento", v)} placeholder="Ex: 110000" />
           </div>
           <div>
             <label className="field-label">Recursos Próprios (R$)</label>
-            <CurrencyInput value={lead.recursos_proprios} onChange={(v) => set("recursos_proprios", v)} placeholder="Ex: 10000" />
+            <CurrencyInput permitirVazio value={lead.recursos_proprios} onChange={(v) => set("recursos_proprios", v)} placeholder="Ex: 10000" />
           </div>
           <div>
             <label className="field-label">Subsídio (R$)</label>
-            <CurrencyInput value={lead.valor_subsidio} onChange={(v) => set("valor_subsidio", v)} placeholder="Ex: 30000" />
+            <CurrencyInput permitirVazio value={lead.valor_subsidio} onChange={(v) => set("valor_subsidio", v)} placeholder="Ex: 30000" />
           </div>
           <div>
             <label className="field-label">Valor Total de Venda (R$)</label>
-            <CurrencyInput value={lead.valor_venda} onChange={(v) => set("valor_venda", v)} placeholder="Ex: 150000" />
+            <CurrencyInput permitirVazio value={lead.valor_venda} onChange={(v) => set("valor_venda", v)} placeholder="Ex: 150000" />
           </div>
         </div>
         <AvisoComposicaoVenda

@@ -1967,6 +1967,51 @@ export type Database = {
           },
         ];
       };
+      obra_recebimento_parcelas: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          tipo: string;
+          vencimento: string;
+          valor: number;
+          created_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          obra_id: string;
+          tipo?: string;
+          vencimento: string;
+          valor: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          obra_id?: string;
+          tipo?: string;
+          vencimento?: string;
+          valor?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "obra_recebimento_parcelas_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "obra_recebimento_parcelas_obra_id_fkey";
+            columns: ["obra_id"];
+            isOneToOne: false;
+            referencedRelation: "obras";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       obras: {
         Row: {
           id: string;
@@ -2043,6 +2088,11 @@ export type Database = {
           data_entrega: string | null;
           composicao_inconsistente: boolean | null;
           valor_construcao_pci: number | null;
+          cronograma_atraso_meses: number;
+          cronograma_modo: string;
+          lote_da_concretize: boolean;
+          valor_pago_dono_lote: number | null;
+          data_repasse_dono_lote: string | null;
         };
         Insert: {
           id?: string;
@@ -2119,6 +2169,11 @@ export type Database = {
           data_entrega?: string | null;
           composicao_inconsistente?: boolean | null;
           valor_construcao_pci?: number | null;
+          cronograma_atraso_meses?: number;
+          cronograma_modo?: string;
+          lote_da_concretize?: boolean;
+          valor_pago_dono_lote?: number | null;
+          data_repasse_dono_lote?: string | null;
         };
         Update: {
           id?: string;
@@ -2195,6 +2250,11 @@ export type Database = {
           data_entrega?: string | null;
           composicao_inconsistente?: boolean | null;
           valor_construcao_pci?: number | null;
+          cronograma_atraso_meses?: number;
+          cronograma_modo?: string;
+          lote_da_concretize?: boolean;
+          valor_pago_dono_lote?: number | null;
+          data_repasse_dono_lote?: string | null;
         };
         Relationships: [
           {
@@ -2408,6 +2468,55 @@ export type Database = {
           },
         ];
       };
+      recebimento_parcela_alocacoes: {
+        Row: {
+          id: number;
+          workspace_id: string;
+          recebimento_id: string;
+          parcela_id: number;
+          valor: number;
+          created_at: string;
+        };
+        Insert: {
+          id: number;
+          workspace_id: string;
+          recebimento_id: string;
+          parcela_id: number;
+          valor: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          workspace_id?: string;
+          recebimento_id?: string;
+          parcela_id?: number;
+          valor?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recebimento_parcela_alocacoes_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimento_parcela_alocacoes_recebimento_id_fkey";
+            columns: ["recebimento_id"];
+            isOneToOne: false;
+            referencedRelation: "recebimentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimento_parcela_alocacoes_parcela_id_fkey";
+            columns: ["parcela_id"];
+            isOneToOne: false;
+            referencedRelation: "obra_recebimento_parcelas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       recebimentos: {
         Row: {
           id: string;
@@ -2423,6 +2532,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           conta_bancaria_id: string | null;
+          parcela_id: number | null;
         };
         Insert: {
           id?: string;
@@ -2438,6 +2548,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           conta_bancaria_id?: string | null;
+          parcela_id?: number | null;
         };
         Update: {
           id?: string;
@@ -2453,6 +2564,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           conta_bancaria_id?: string | null;
+          parcela_id?: number | null;
         };
         Relationships: [
           {
@@ -2495,6 +2607,13 @@ export type Database = {
             columns: ["conta_bancaria_id"];
             isOneToOne: false;
             referencedRelation: "contas_bancarias";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recebimentos_parcela_id_fkey";
+            columns: ["parcela_id"];
+            isOneToOne: false;
+            referencedRelation: "obra_recebimento_parcelas";
             referencedColumns: ["id"];
           },
         ];
@@ -3103,6 +3222,8 @@ export type Database = {
           sem_obra_valor: number | null;
           liberadas_sem_repasse_qtd: number | null;
           liberadas_sem_repasse_valor: number | null;
+          parcelas_atrasadas_qtd: number | null;
+          parcelas_atrasadas_valor: number | null;
         };
         Relationships: [];
       };
@@ -3226,6 +3347,120 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_obra_cronograma_base: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          valor_venda: number | null;
+          soma_fontes: number | null;
+          diferenca_venda: number | null;
+          lote_da_concretize: boolean | null;
+          valor_lote: number | null;
+          valor_pago_dono_lote: number | null;
+          lote_efetivo: number | null;
+          lote_pago_nao_informado: boolean | null;
+          base_lucro: number | null;
+          lucro_vazio: boolean | null;
+          lucro_previsto: number | null;
+          custo_maximo: number | null;
+          soma_incidencias: number | null;
+          composicao_vazia: boolean | null;
+          custo_orcado: number | null;
+          atraso: number | null;
+          modo: string | null;
+          qtd_meses: number | null;
+          ref_inicio: string | null;
+          origem: string | null;
+          valor_execucao: number | null;
+          execucao_faltando: (string)[] | null;
+          entrada_terreno: number | null;
+          repasse_dono_lote: number | null;
+          data_repasse_dono_lote: string | null;
+          repasse_dono_lote_pago: number | null;
+          a_pagar_dono_lote: number | null;
+          repasse_sem_mes: boolean | null;
+          repasse_sem_calendario: boolean | null;
+          qtd_parcelas: number | null;
+          soma_parcelas: number | null;
+          recursos_proprios: number | null;
+          parcelas_sem_calendario: boolean | null;
+          terreno_sem_calendario: boolean | null;
+          venda_falta_preencher: (string)[] | null;
+          data_assinatura_invalida: boolean | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_cronograma_calc: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          mes_idx: number | null;
+          mes_ref: string | null;
+          so_recebe: boolean | null;
+          pct_mes: number | null;
+          pct_acumulado: number | null;
+          entrada_caixa_prevista: number | null;
+          entrada_terreno_prevista: number | null;
+          entrada_cliente_prevista: number | null;
+          entrada_prevista: number | null;
+          saida_obra_prevista: number | null;
+          saida_repasse_lote_prevista: number | null;
+          saida_prevista: number | null;
+          saldo_mes: number | null;
+          saldo_acumulado: number | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_cronograma_resumo: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          valor_venda: number | null;
+          soma_fontes: number | null;
+          diferenca_venda: number | null;
+          lote_da_concretize: boolean | null;
+          valor_lote: number | null;
+          valor_pago_dono_lote: number | null;
+          lote_efetivo: number | null;
+          lote_pago_nao_informado: boolean | null;
+          base_lucro: number | null;
+          lucro_vazio: boolean | null;
+          lucro_previsto: number | null;
+          custo_maximo: number | null;
+          soma_incidencias: number | null;
+          composicao_vazia: boolean | null;
+          custo_orcado: number | null;
+          atraso: number | null;
+          modo: string | null;
+          qtd_meses: number | null;
+          ref_inicio: string | null;
+          origem: string | null;
+          valor_execucao: number | null;
+          execucao_faltando: (string)[] | null;
+          entrada_terreno: number | null;
+          repasse_dono_lote: number | null;
+          data_repasse_dono_lote: string | null;
+          repasse_dono_lote_pago: number | null;
+          a_pagar_dono_lote: number | null;
+          repasse_sem_mes: boolean | null;
+          repasse_sem_calendario: boolean | null;
+          recursos_proprios: number | null;
+          qtd_parcelas: number | null;
+          soma_parcelas: number | null;
+          parcelas_sem_calendario: boolean | null;
+          terreno_sem_calendario: boolean | null;
+          soma_pct_meses: number | null;
+          capital_giro: number | null;
+          mes_apertado_idx: number | null;
+          mes_apertado_ref: string | null;
+          lucro_fim: number | null;
+          venda_falta_preencher: (string)[] | null;
+          data_assinatura_invalida: boolean | null;
+        };
+        Relationships: [];
+      };
       vw_obra_medicao_resumo: {
         Row: {
           workspace_id: string | null;
@@ -3238,6 +3473,39 @@ export type Database = {
           valor_liberado_total: number | null;
           repassado_total: number | null;
           a_receber_total: number | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_parcelas: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          parcela_id: number | null;
+          numero: number | null;
+          tipo: string | null;
+          vencimento: string | null;
+          valor: number | null;
+          pago: number | null;
+          saldo: number | null;
+          status: string | null;
+          dias_atraso: number | null;
+          com_pagamento_parcial: boolean | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_parcelas_resumo: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          recursos_proprios: number | null;
+          qtd_parcelas: number | null;
+          soma_parcelas: number | null;
+          diferenca_plano: number | null;
+          recebido_cliente: number | null;
+          a_receber_cliente: number | null;
+          qtd_atrasadas: number | null;
+          valor_atrasado: number | null;
+          proximo_vencimento: string | null;
         };
         Relationships: [];
       };
@@ -3282,33 +3550,46 @@ export type Database = {
           abatimento_terreno: number | null;
           valor_execucao: number | null;
           faltando: (string)[] | null;
+          terreno_proprio: boolean | null;
+          modalidade: string | null;
         };
         Relationships: [];
       };
     };
     Functions: {
       cfg: { Args: { p_chave: string; p_workspace_id?: string }; Returns: number | null };
+      fn_alocar_recebimento: { Args: { p_rec: string; p_validar: boolean }; Returns: Json };
       fn_calcular_rateio: { Args: { p_itens: Json; p_modo: string; p_total: number }; Returns: Json };
       fn_confirmar_inicio_execucao: { Args: { p_data: string; p_obra: string }; Returns: Json };
+      fn_cronograma_gerar: { Args: { p_modo?: string; p_n: number }; Returns: Json };
+      fn_cronograma_normalizar: { Args: { p_json: Json }; Returns: Json };
+      fn_cronograma_regra: { Args: { p_json: Json }; Returns: Json };
       fn_data_para_instante: { Args: { p_data: string }; Returns: Json };
+      fn_data_texto: { Args: { p: string }; Returns: Json };
       fn_definir_inicio_obra: { Args: { p_data: string; p_obra: string }; Returns: Json };
       fn_docs_faltantes: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
       fn_docs_situacao: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
       fn_encerrar_lead: { Args: { p_detalhe?: string; p_em?: string; p_lead: string; p_lembrar_meses?: number; p_motivo: number; p_tipo: string }; Returns: Json };
       fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };
+      fn_fmt_brl: { Args: { p_valor: number }; Returns: Json };
+      fn_fmt_pct: { Args: { p_valor: number }; Returns: Json };
+      fn_gerar_parcelas_recursos_proprios: { Args: { p_entrada_data?: string; p_entrada_pct?: number; p_entrada_valor?: number; p_n_parcelas?: number; p_obra: string; p_primeira_data?: string }; Returns: Json };
       fn_medicoes_por_status: { Args: { p_fim: string; p_ini: string }; Returns: Json };
       fn_mudar_etapa_obra: { Args: { p_aconteceu_em?: string; p_data_entrega?: string; p_etapa: string; p_forcar?: boolean; p_motivo?: number; p_obra: string; p_obs?: string }; Returns: Json };
       fn_mudar_status_medicao: { Args: { p_dados?: Json; p_medicao: string; p_motivo?: number; p_obs?: string; p_status: string }; Returns: Json };
       fn_norm_texto: { Args: { p_texto: string }; Returns: Json };
+      fn_parcela_aberta_mais_antiga: { Args: { p_obra: string }; Returns: Json };
       fn_pausar_lead: { Args: { p_desde?: string; p_detalhe?: string; p_lead: string; p_motivo: number; p_previsao?: string }; Returns: Json };
       fn_pausar_obra: { Args: { p_desde?: string; p_detalhe?: string; p_motivo: number; p_obra: string; p_previsao?: string }; Returns: Json };
       fn_prorrogar_pausa: { Args: { p_nova_previsao: string; p_obra: string }; Returns: Json };
       fn_prorrogar_pausa_lead: { Args: { p_lead: string; p_nova_previsao: string }; Returns: Json };
+      fn_realocar_recebimentos_obra: { Args: { p_obra: string }; Returns: Json };
       fn_reativar_lead: { Args: { p_lead: string }; Returns: Json };
       fn_reativar_obra: { Args: { p_obra: string }; Returns: Json };
       fn_registrar_historico_lead: { Args: { p_acao: string; p_etapa: string; p_lead: string }; Returns: Json };
       fn_registrar_historico_obra: { Args: { p_acao: string; p_etapa: string; p_obra: string }; Returns: Json };
+      fn_resumo_exclusao_obra: { Args: { p_obra: string }; Returns: Json };
       fn_retomar_lead: { Args: { p_lead: string }; Returns: Json };
       fn_retomar_obra: { Args: { p_obra: string }; Returns: Json };
       fn_salvar_lancamento: { Args: { p_payload: Json }; Returns: Json };
@@ -3327,8 +3608,10 @@ export type Database = {
       pode_documento_storage: { Args: { p_acao: string; p_id: string }; Returns: boolean };
       rls_auto_enable: { Args: Record<PropertyKey, never>; Returns: undefined };
       seed_cargos_padrao: { Args: { p_workspace_id: string }; Returns: undefined };
+      seed_categorias_lote: { Args: { p_workspace_id: string }; Returns: Json };
       seed_categorias_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_configuracoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
+      seed_cronograma_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_documentos_padrao: { Args: { p_workspace_id: string }; Returns: Json };
       seed_medicoes_padrao: { Args: { p_workspace_id: string }; Returns: Json };
     };

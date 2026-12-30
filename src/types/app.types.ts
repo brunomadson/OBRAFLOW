@@ -544,6 +544,10 @@ export interface Obra {
   valor_venda: number | null;
   valor_lote: number | null;
   valor_construcao_pci?: number | null;
+  // Lote (M06b): padrão é de terceiro; o valor pago ao dono pode ser diferente do terreno da PCI
+  lote_da_concretize?: boolean;
+  valor_pago_dono_lote?: number | null;
+  data_repasse_dono_lote?: string | null;
   valor_subsidio: number | null;
   valor_financiamento: number | null;
   recursos_proprios: number | null;

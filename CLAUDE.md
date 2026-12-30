@@ -36,8 +36,10 @@ SaaS de gestão de obras e serviços técnicos, multitenant por workspace. O pri
 - `supabase-admin.mjs` usa service_role e **só** pode ser usado em scripts Node.
   Nunca importe de dentro de `src/`.
 - Workspace da Concretize (produção): `88d8716f-083e-44bd-91f3-a391cda59d66`.
-- `lancamentos.obra_id` não tem `ON DELETE`. Apagar obra com lançamentos é bloqueado
-  em `deleteObra`.
+- `lancamentos.obra_id` não tem `ON DELETE`. Apagar obra com lançamentos manuais é
+  bloqueado em `deleteObra`. Recebimentos (adiantamentos e repasses), alocações e
+  parcelas saem junto com a obra, e a tela avisa o que existe antes de confirmar
+  (`fn_resumo_exclusao_obra`, M06c).
 - O financeiro importado do Notion **não** faz parte do sistema. Não recrie esse
   import. Os lançamentos são feitos à mão.
 

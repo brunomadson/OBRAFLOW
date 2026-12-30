@@ -20,7 +20,7 @@ import { CIDADES, ENGENHEIROS, MODALIDADES, ORIGENS, ORIGENS_RECURSO, TIPOS_REND
 import { fmtBRL, fmtDate, hojeBR, maskCPF, maskPhone, validarCPF } from "@/lib/utils";
 import { getCorrespondentes, createCorrespondente, deleteCorrespondente } from "@/services/correspondentes.service";
 import { getCorretores, createCorretor, deleteCorretor } from "@/services/corretores.service";
-import { getMotivos, type OpcoesMudarEtapa } from "@/services/obras.service";
+import { getMotivos, getResumoExclusaoObra, type OpcoesMudarEtapa, type ResumoExclusaoObra } from "@/services/obras.service";
 import { ModalPausar, ModalEncerrar, ModalMudarEtapa, ModalReativar } from "./ModalAcoesObra";
 import { buscarClientePorCpfCnpj, getCliente, updateCliente } from "@/services/clientes.service";
 import ModalCliente from "@/components/clientes/ModalCliente";
@@ -819,9 +819,25 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
 
   const handleExcluir = useCallback(async () => {
     if (!obra?.id) return;
-    if (!window.confirm(`Apagar a obra "${obra.cliente}" definitivamente? Medições, histórico e documentos vinculados também serão apagados. Esta ação não pode ser desfeita.`)) return;
     setSaving(true);
     try {
+      // Avisa o que existe ligado à obra antes de pedir a confirmação
+      let resumo: ResumoExclusaoObra | null = null;
+      try { resumo = await getResumoExclusaoObra(obra.id); } catch { /* sem o resumo, confirma só com o aviso geral */ }
+      if (resumo && resumo.lancamentos_bloqueiam_qtd > 0) {
+        toast.error(`Esta obra tem ${resumo.lancamentos_bloqueiam_qtd} lançamento(s) no Financeiro. Remova ou desvincule esses lançamentos antes de apagar a obra.`);
+        return;
+      }
+      const itens: string[] = [];
+      if (resumo) {
+        if (resumo.adiantamentos_qtd > 0) itens.push(`${resumo.adiantamentos_qtd} adiantamento(s) do cliente (${fmtBRL(resumo.adiantamentos_valor)})`);
+        if (resumo.repasses_medicao_qtd > 0) itens.push(`${resumo.repasses_medicao_qtd} repasse(s) de medição (${fmtBRL(resumo.repasses_medicao_valor)})`);
+        if (resumo.parcelas_qtd > 0) itens.push(`${resumo.parcelas_qtd} parcela(s) de recebimento (${resumo.parcelas_com_pagamento} com pagamento)`);
+        if (resumo.lancamentos_repasse_qtd > 0) itens.push(`${resumo.lancamentos_repasse_qtd} lançamento(s) dos repasses e adiantamentos`);
+        if (resumo.medicoes_qtd > 0) itens.push(`${resumo.medicoes_qtd} medição(ões)`);
+      }
+      const existe = itens.length > 0 ? `Esta obra tem ${itens.join(", ")}. ` : "";
+      if (!window.confirm(`${existe}Excluir apaga tudo isso, além do histórico e dos documentos vinculados. Esta ação não pode ser desfeita.\n\nApagar a obra "${obra.cliente}" definitivamente?`)) return;
       const ok = await onExcluir(obra.id);
       if (ok) onClose();
     } finally { setSaving(false); }
@@ -1333,6 +1349,33 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
                   <div>
                     <label className="field-label">Renda Bruta</label>
                     <CurrencyInput permitirVazio value={form.renda_bruta} onChange={(v) => set("renda_bruta", v)} />
+                  </div>
+                  <div className="col-span-2 flex flex-wrap items-center gap-2 pt-1">
+                    <input id="lote-da-concretize" type="checkbox" checked={!!form.lote_da_concretize}
+                      onChange={(e) => set("lote_da_concretize", e.target.checked)} className="w-4 h-4 accent-blue-600" />
+                    <label htmlFor="lote-da-concretize" className="text-[13px] font-medium text-slate-700">Lote é da Concretize?</label>
+                    <span className="text-[10px] text-slate-400">Padrão: não (o lote é de outra pessoa).</span>
+                  </div>
+                  {!form.lote_da_concretize && (
+                    <>
+                      <div>
+                        <label className="field-label">Valor pago ao dono do lote</label>
+                        <CurrencyInput permitirVazio value={form.valor_pago_dono_lote} onChange={(v) => set("valor_pago_dono_lote", v)} />
+                        <p className="text-[10px] text-slate-400 mt-1">Valor real da compra do lote. Em branco: usa o terreno da PCI.</p>
+                      </div>
+                      <div>
+                        <label className="field-label">Data do repasse ao dono do lote</label>
+                        <input type="date" value={form.data_repasse_dono_lote ?? ""}
+                          onChange={(e) => set("data_repasse_dono_lote", e.target.value || null)} className="input-base" />
+                        <p className="text-[10px] text-slate-400 mt-1">Em branco: o repasse aparece à parte, sem mês.</p>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <label className="field-label">Data de assinatura do contrato</label>
+                    <input type="date" value={form.data_assinatura ?? ""}
+                      onChange={(e) => set("data_assinatura", e.target.value || null)} className="input-base" />
+                    <p className="text-[10px] text-slate-400 mt-1">Define o mês 1 do cronograma.</p>
                   </div>
                 </div>
                 <AvisoComposicaoVenda

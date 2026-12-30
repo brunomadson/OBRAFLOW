@@ -67,18 +67,38 @@ export async function updateObra(id: string, payload: Partial<Obra>): Promise<Ob
   return data as unknown as Obra;
 }
 
-// Apaga a obra. obra_log, medicoes, historico, documentos e recebimentos saem
-// em cascata, mas lancamentos.obra_id não tem ON DELETE — então bloqueia com
-// mensagem clara em vez de deixar estourar erro de FK (ou apagar o financeiro
-// sem querer).
+// O que existe ligado à obra (fn_resumo_exclusao_obra, M06c): a tela mostra antes de pedir a confirmação.
+export interface ResumoExclusaoObra {
+  adiantamentos_qtd: number;
+  adiantamentos_valor: number;
+  repasses_medicao_qtd: number;
+  repasses_medicao_valor: number;
+  parcelas_qtd: number;
+  parcelas_com_pagamento: number;
+  medicoes_qtd: number;
+  lancamentos_repasse_qtd: number;
+  lancamentos_bloqueiam_qtd: number;
+}
+
+export async function getResumoExclusaoObra(id: string): Promise<ResumoExclusaoObra> {
+  const { data, error } = await supabase.rpc("fn_resumo_exclusao_obra" as never, { p_obra: id } as never);
+  if (error) throw error;
+  return data as unknown as ResumoExclusaoObra;
+}
+
+// Apaga a obra. obra_log, medicoes, historico, documentos, recebimentos (com o lançamento de cada um),
+// alocações e parcelas saem em cascata. Lançamentos manuais ligados à obra continuam BLOQUEANDO a exclusão
+// (lancamentos.obra_id não tem ON DELETE): mensagem clara em vez de estourar erro de FK ou apagar o financeiro
+// sem querer.
 export async function deleteObra(id: string): Promise<void> {
-  const { count, error: errCount } = await supabase
-    .from("lancamentos")
-    .select("id", { count: "exact", head: true })
-    .eq("obra_id", id);
-  if (errCount) throw errCount;
-  if (count && count > 0) {
-    throw new Error(`Esta obra tem ${count} lançamento(s) no Financeiro. Remova ou desvincule esses lançamentos antes de apagar a obra.`);
+  try {
+    const resumo = await getResumoExclusaoObra(id);
+    if (resumo.lancamentos_bloqueiam_qtd > 0) {
+      throw new Error(`Esta obra tem ${resumo.lancamentos_bloqueiam_qtd} lançamento(s) no Financeiro. Remova ou desvincule esses lançamentos antes de apagar a obra.`);
+    }
+  } catch (e) {
+    if ((e as Error)?.message?.startsWith("Esta obra tem")) throw e;
+    // se o resumo falhar, o próprio banco recusa a exclusão com a mensagem real
   }
 
   const { error } = await supabase.from("obras").delete().eq("id", id);

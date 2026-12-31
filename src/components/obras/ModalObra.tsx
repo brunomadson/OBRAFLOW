@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Modal, { ModalHeader } from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
@@ -31,6 +31,7 @@ import type {
   ItemComposicaoCusto, EtapaCronogramaMensal, Cliente, StatusMedicao, AvisosMedicao, ResumoMedicaoObra,
 } from "@/types/app.types";
 import toast from "react-hot-toast";
+import { camposAlterados, camposParaAcompanhar, CAMPOS_DE_OUTRAS_ABAS } from "@/lib/camposAlterados";
 
 /* ───────── helper: label do correspondente ──────────────────────────────── */
 function corrLabel(c: Correspondente) {
@@ -726,6 +727,11 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
   const isNovo   = !obra;
   const [tab, setTab]     = useState<Tab>(isNovo ? "editar" : "perfil");
   const [form, setForm]   = useState<Partial<Obra>>(obra ?? EMPTY_OBRA);
+  // Cópia da obra de quando a aba Editar abriu (ou da última sincronização). Serve para mandar ao banco só o que o
+  // usuário mudou aqui, sem sobrescrever o que as outras abas salvaram depois (cronograma, composição, etapa...).
+  const inicialRef = useRef<Partial<Obra>>(obra ?? EMPTY_OBRA);
+  const formRef    = useRef<Partial<Obra>>(form);
+  useEffect(() => { formRef.current = form; }, [form]);
   const [saving, setSaving] = useState(false);
   const [editMedicao, setEditMedicao] = useState<{ medicao: Partial<Medicao> | null } | null>(null);
   const [correspondentes, setCorrespondentes] = useState<Correspondente[]>([]);
@@ -801,18 +807,33 @@ export default function ModalObra({ obra, onClose, onSave, onAvancar, onPausar, 
     }
   };
 
+  // Quando a obra muda por fora da aba Editar (outra aba salvou, etapa avançou, pausa...), os campos que o usuário
+  // ainda não mexeu aqui acompanham a obra; os que ele já editou ficam como estão.
+  useEffect(() => {
+    if (!obra) return;
+    const seguir = camposParaAcompanhar<Obra>(inicialRef.current, formRef.current, obra);
+    if (Object.keys(seguir).length === 0) return;
+    inicialRef.current = { ...inicialRef.current, ...seguir };
+    setForm((prev) => ({ ...prev, ...seguir }));
+  }, [obra]);
+
   const handleSave = useCallback(async () => {
     if (!form.cliente?.trim()) { toast.error("Informe o nome do cliente"); return; }
     if (isNovo && inicioOutroDia && inicioEm > hojeBR()) { toast.error("A data não pode ser futura."); return; }
+    // Obra existente: só o que mudou nesta aba (nunca cronograma nem composição, que têm botões próprios)
+    const alterados = isNovo ? null : camposAlterados<Obra>(inicialRef.current, form, CAMPOS_DE_OUTRAS_ABAS);
+    if (alterados && Object.keys(alterados).length === 0) { toast("Nenhuma alteração para salvar."); return; }
     setSaving(true);
     try {
-      const ok = await onSave(form, isNovo && inicioOutroDia && inicioEm && inicioEm !== hojeBR() ? { inicioEm } : undefined);
+      const ok = isNovo
+        ? await onSave(form, inicioOutroDia && inicioEm && inicioEm !== hojeBR() ? { inicioEm } : undefined)
+        : await onSave({ id: obra?.id, ...alterados });
       if (ok === false) return;
       toast.success(isNovo ? "Obra criada!" : "Obra atualizada!");
       onClose();
     }
     finally { setSaving(false); }
-  }, [form, isNovo, inicioOutroDia, inicioEm, onSave, onClose]);
+  }, [form, isNovo, obra?.id, inicioOutroDia, inicioEm, onSave, onClose]);
 
   const nomeMotivo = (lista: MotivoRetorno[], id: number | null | undefined) =>
     lista.find((m) => m.id === id)?.nome ?? null;

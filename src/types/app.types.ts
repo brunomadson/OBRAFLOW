@@ -418,6 +418,7 @@ export interface ItemComposicaoCusto {
 export interface EtapaCronogramaMensal {
   mes: number;
   pctAcumulado: number;
+  pctMes?: number; // M06: o que o usuário digita; pctAcumulado passa a ser calculado pelo banco
 }
 
 export interface ConformidadeObra {
@@ -545,6 +546,8 @@ export interface Obra {
   valor_lote: number | null;
   valor_construcao_pci?: number | null;
   // Lote (M06b): padrão é de terceiro; o valor pago ao dono pode ser diferente do terreno da PCI
+  cronograma_atraso_meses?: number;
+  cronograma_modo?: "linear" | "s" | "manual";
   lote_da_concretize?: boolean;
   valor_pago_dono_lote?: number | null;
   data_repasse_dono_lote?: string | null;
@@ -898,4 +901,100 @@ export interface ResumoMedicaoObra {
   valor_liberado_total: number;
   repassado_total: number;
   a_receber_total: number;
+}
+
+// ─── M06: plano de recebimento dos recursos próprios e cronograma calculado no banco ─────────────
+export type StatusParcela = "paga" | "parcial" | "atrasada" | "a_vencer";
+
+export interface ParcelaPlano {
+  parcela_id: number;
+  obra_id: string;
+  numero: number;
+  tipo: "entrada" | "parcela";
+  vencimento: string;
+  valor: number;
+  pago: number;
+  saldo: number;
+  status: StatusParcela;
+  dias_atraso: number;
+  com_pagamento_parcial: boolean;
+}
+
+export interface ResumoParcelas {
+  obra_id: string;
+  recursos_proprios: number | null;
+  qtd_parcelas: number;
+  soma_parcelas: number;
+  diferenca_plano: number | null;
+  recebido_cliente: number;
+  a_receber_cliente: number | null;
+  qtd_atrasadas: number;
+  valor_atrasado: number;
+  proximo_vencimento: string | null;
+}
+
+export interface CronogramaLinha {
+  obra_id: string;
+  mes_idx: number;
+  mes_ref: string | null;
+  so_recebe: boolean;
+  pct_mes: number;
+  pct_acumulado: number;
+  entrada_caixa_prevista: number | null;
+  entrada_terreno_prevista: number;
+  entrada_cliente_prevista: number;
+  entrada_prevista: number | null;
+  saida_obra_prevista: number | null;
+  saida_repasse_lote_prevista: number;
+  saida_prevista: number | null;
+  saldo_mes: number | null;
+  saldo_acumulado: number | null;
+}
+
+export interface CronogramaResumo {
+  obra_id: string;
+  valor_venda: number | null;
+  soma_fontes: number | null;
+  diferenca_venda: number | null;
+  venda_falta_preencher: string[];
+  lote_da_concretize: boolean;
+  valor_lote: number | null;
+  valor_pago_dono_lote: number | null;
+  lote_efetivo: number;
+  lote_pago_nao_informado: boolean;
+  base_lucro: number;
+  lucro_vazio: boolean;
+  lucro_previsto: number;
+  custo_maximo: number;
+  soma_incidencias: number;
+  composicao_vazia: boolean;
+  custo_orcado: number | null;
+  atraso: number;
+  modo: "linear" | "s" | "manual";
+  qtd_meses: number;
+  ref_inicio: string | null;
+  origem: "assinatura" | "execucao" | null;
+  valor_execucao: number | null;
+  execucao_faltando: string[];
+  entrada_terreno: number | null;
+  repasse_dono_lote: number | null;
+  data_repasse_dono_lote: string | null;
+  repasse_dono_lote_pago: number;
+  a_pagar_dono_lote: number | null;
+  repasse_sem_mes: boolean;
+  repasse_sem_calendario: boolean;
+  recursos_proprios: number | null;
+  qtd_parcelas: number;
+  soma_parcelas: number;
+  parcelas_sem_calendario: boolean;
+  terreno_sem_calendario: boolean;
+  soma_pct_meses: number | null;
+  capital_giro: number | null;
+  mes_apertado_idx: number | null;
+  mes_apertado_ref: string | null;
+  // Lucro da obra: saldo final de caixa sem o que a grade recebeu pelo lote (migration 076)
+  lucro_fim: number | null;
+  data_assinatura_invalida: boolean;
+  saldo_final_caixa?: number | null;
+  lote_recuperado_na_grade?: number;
 }

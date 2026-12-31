@@ -24,14 +24,16 @@ import { getMotivos, getResumoExclusaoObra, type OpcoesMudarEtapa, type ResumoEx
 import { ModalPausar, ModalEncerrar, ModalMudarEtapa, ModalReativar } from "./ModalAcoesObra";
 import { buscarClientePorCpfCnpj, getCliente, updateCliente } from "@/services/clientes.service";
 import ModalCliente from "@/components/clientes/ModalCliente";
-import { calcularCronogramaMensal } from "@/lib/cronogramaFinanceiro";
+import { useCronogramaObra } from "@/hooks/useCronogramaObra";
+import { camposAlterados, camposParaAcompanhar, CAMPOS_DE_OUTRAS_ABAS } from "@/lib/camposAlterados";
+import BlocoCronogramaCalculado from "./BlocoCronogramaCalculado";
+import BlocoRecebimentoCliente from "./BlocoRecebimentoCliente";
 import AvisoComposicaoVenda from "@/components/shared/AvisoComposicaoVenda";
 import type {
   Obra, Medicao, EtapaObra, MotivoRetorno, EngCaixaObra, ConformidadeObra, StatusItem, Correspondente, Corretor,
-  ItemComposicaoCusto, EtapaCronogramaMensal, Cliente, StatusMedicao, AvisosMedicao, ResumoMedicaoObra,
+  ItemComposicaoCusto, Cliente, StatusMedicao, AvisosMedicao, ResumoMedicaoObra,
 } from "@/types/app.types";
 import toast from "react-hot-toast";
-import { camposAlterados, camposParaAcompanhar, CAMPOS_DE_OUTRAS_ABAS } from "@/lib/camposAlterados";
 
 /* ───────── helper: label do correspondente ──────────────────────────────── */
 function corrLabel(c: Correspondente) {
@@ -296,17 +298,19 @@ const ITENS_COMPOSICAO_PADRAO: ItemComposicaoCusto[] = [
 ];
 
 /* ─── Aba Cronograma Físico-Financeiro ────────────────────────────────────────── */
+// M06: o cálculo mora no banco (views vw_obra_cronograma_*, vw_obra_parcelas*). Esta aba só mostra e grava
+// os campos que o usuário digita: % do mês, atraso, modo, composição de custos, plano de recebimento.
 function AbaCronogramaFisicoFinanceiro({ obra, onSave }: {
   obra: Obra;
   onSave: (data: Partial<Obra>) => Promise<void>;
 }) {
-  const custoMaximo = (obra.valor_venda ?? 0) - ((obra.valor_venda ?? 0) * (obra.lucro_previsto_pct ?? 0)) / 100;
+  const { parcelas, resumoParcelas, linhas, resumo, adiantamentos, parcelaSugerida, erro, recarregar } =
+    useCronogramaObra(obra.id, obra.updated_at);
+  const custoMaximo = resumo?.custo_maximo ?? 0;
 
   const [composicao, setComposicao] = useState<ItemComposicaoCusto[]>(
     () => obra.composicao_custos ?? ITENS_COMPOSICAO_PADRAO
   );
-  const [meses, setMeses] = useState<EtapaCronogramaMensal[]>(() => obra.cronograma_financeiro ?? []);
-  const [numMeses, setNumMeses] = useState(obra.cronograma_financeiro?.length ?? 0);
   const [saving, setSaving] = useState(false);
 
   const somaIncidencia = composicao.reduce((s, c) => s + (c.incidenciaPct || 0), 0);
@@ -315,42 +319,33 @@ function AbaCronogramaFisicoFinanceiro({ obra, onSave }: {
     setComposicao((prev) => prev.map((c, i) => (i === idx ? { ...c, incidenciaPct: v } : c)));
   };
 
-  const handleNumMeses = (n: number) => {
-    setNumMeses(n);
-    setMeses((prev) => {
-      const novo = [...prev];
-      while (novo.length < n) novo.push({ mes: novo.length + 1, pctAcumulado: 0 });
-      return novo.slice(0, n);
-    });
-  };
-
-  const setMesPct = (idx: number, v: number) => {
-    setMeses((prev) => prev.map((m, i) => (i === idx ? { ...m, pctAcumulado: v } : m)));
-  };
-
-  const handleSalvar = async () => {
+  // Só a composição: o cronograma tem o seu próprio Salvar (o banco recusa soma diferente de 100%)
+  const handleSalvarComposicao = async () => {
     setSaving(true);
     try {
-      await onSave({ id: obra.id, composicao_custos: composicao, cronograma_financeiro: meses });
-      toast.success("Cronograma salvo!");
-    } catch {
-      toast.error("Erro ao salvar cronograma");
+      await onSave({ id: obra.id, composicao_custos: composicao });
+      await recarregar();
     } finally { setSaving(false); }
   };
 
-  // Aqui em Obras é só planejamento (Previsto) — o comparativo com o
-  // Realizado fica no Financeiro por Obra, aba "Orçado × Realizado".
-  const linhasComSaldo = calcularCronogramaMensal(obra, []);
-
-  const totalEntradaPrevisto = linhasComSaldo.reduce((s, l) => s + l.entradaPrevisto, 0);
-  const totalSaidaPrevisto = linhasComSaldo.reduce((s, l) => s + l.saidaPrevisto, 0);
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <BlocoCronogramaCalculado obra={obra} resumo={resumo} linhas={linhas} erro={erro} onSave={onSave} recarregar={recarregar} />
+
+      <BlocoRecebimentoCliente
+        obra={obra} parcelas={parcelas} resumo={resumoParcelas} adiantamentos={adiantamentos}
+        parcelaSugerida={parcelaSugerida} recarregar={recarregar}
+      />
+
       {/* Composição de Custos */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <p className="text-[13px] font-bold text-slate-700">Composição de Custos</p>
+          <p className="text-[13px] font-bold text-slate-700">
+            Composição de Custos
+            {(obra.composicao_custos?.length ?? 0) === 0 && (
+              <span className="ml-2 text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">modelo padrão, ainda não salvo</span>
+            )}
+          </p>
           <p className={`text-[11px] font-bold ${Math.abs(somaIncidencia - 100) < 0.1 ? "text-emerald-600" : "text-amber-600"}`}>
             {somaIncidencia.toFixed(2)}%{Math.abs(somaIncidencia - 100) >= 0.1 ? " (deveria somar 100%)" : ""}
           </p>
@@ -385,75 +380,10 @@ function AbaCronogramaFisicoFinanceiro({ obra, onSave }: {
             </tbody>
           </table>
         </div>
-      </div>
-
-      {/* Cronograma Mensal */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-[13px] font-bold text-slate-700">Cronograma Mensal (Previsto)</p>
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] text-slate-500">Duração (meses)</label>
-            <input
-              type="number" min={0} max={60}
-              value={numMeses || ""}
-              onChange={(e) => handleNumMeses(e.target.value ? Number(e.target.value) : 0)}
-              className="w-16 border border-slate-200 rounded px-1.5 py-0.5 text-[12px] text-right"
-            />
-          </div>
+        <div className="mt-2">
+          <Button variant="primary" size="sm" onClick={handleSalvarComposicao} loading={saving}>Salvar composição</Button>
         </div>
-
-        {meses.length === 0 ? (
-          <p className="text-slate-400 text-[12px] text-center py-6">Informe a duração da obra pra gerar o cronograma.</p>
-        ) : (
-          <div className="border border-slate-100 rounded-xl overflow-x-auto">
-            <table className="w-full text-[11px]">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="text-left px-2 py-2 font-bold text-slate-500">Mês</th>
-                  <th className="text-right px-2 py-2 font-bold text-slate-500">% Acum.</th>
-                  <th className="text-right px-2 py-2 font-bold text-emerald-600">Entr. Previsto</th>
-                  <th className="text-right px-2 py-2 font-bold text-red-500">Saída Previsto</th>
-                  <th className="text-right px-2 py-2 font-bold text-slate-500">Saldo Previsto</th>
-                  <th className="text-right px-2 py-2 font-bold text-blue-600">Saldo Acum.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {linhasComSaldo.map((l, i) => (
-                  <tr key={i} className="border-t border-slate-50">
-                    <td className="px-2 py-1.5 font-semibold text-slate-700">{l.mes}ºM</td>
-                    <td className="px-2 py-1.5">
-                      <input
-                        type="number" min={0} max={100} step={0.01}
-                        value={meses[i]?.pctAcumulado || ""}
-                        onChange={(e) => setMesPct(i, e.target.value ? Number(e.target.value) : 0)}
-                        className="w-16 text-right border border-slate-200 rounded px-1 py-0.5"
-                      />
-                    </td>
-                    <td className="px-2 py-1.5 text-right text-emerald-600">{fmtBRL(l.entradaPrevisto)}</td>
-                    <td className="px-2 py-1.5 text-right text-red-500">{fmtBRL(l.saidaPrevisto)}</td>
-                    <td className="px-2 py-1.5 text-right font-semibold">{fmtBRL(l.saldoPrevisto)}</td>
-                    <td className="px-2 py-1.5 text-right font-bold text-blue-600">{fmtBRL(l.saldoAcumuladoPrevisto)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="bg-slate-50 font-bold">
-                <tr className="border-t border-slate-200">
-                  <td className="px-2 py-2" colSpan={2}>Total</td>
-                  <td className="px-2 py-2 text-right text-emerald-700">{fmtBRL(totalEntradaPrevisto)}</td>
-                  <td className="px-2 py-2 text-right text-red-600">{fmtBRL(totalSaidaPrevisto)}</td>
-                  <td className="px-2 py-2 text-right">{fmtBRL(totalEntradaPrevisto - totalSaidaPrevisto)}</td>
-                  <td className="px-2 py-2 text-right">—</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-        <p className="text-[10px] text-slate-400 mt-1.5">
-          O comparativo com o Realizado fica no Financeiro por Obra, aba &quot;Orçado × Realizado&quot;.
-        </p>
       </div>
-
-      <Button variant="primary" size="sm" onClick={handleSalvar} loading={saving}>Salvar Cronograma</Button>
     </div>
   );
 }

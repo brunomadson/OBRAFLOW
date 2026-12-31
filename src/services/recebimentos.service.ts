@@ -22,6 +22,8 @@ export interface NovoRecebimento {
   forma_pagamento: string | null;
   obs: string | null;
   conta_bancaria_id?: string | null;
+  // Adiantamento do cliente: parcela que ele quita (o que passar abate as próximas em aberto; migration 074)
+  parcela_id?: number | null;
 }
 
 // Registra o repasse do cliente. O BANCO cria o lançamento de entrada (pago, na data do repasse, 100% na obra,
@@ -39,6 +41,7 @@ export async function createRecebimento(input: NovoRecebimento): Promise<{ receb
       forma_pagamento: input.forma_pagamento,
       obs: input.obs,
       conta_bancaria_id: input.conta_bancaria_id ?? null,
+      parcela_id: input.parcela_id ?? null,
     } as never)
     .select()
     .single();

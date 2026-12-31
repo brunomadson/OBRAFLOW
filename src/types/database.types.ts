@@ -3463,6 +3463,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      vw_obra_financeiro: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          etapa: string | null;
+          valor_venda: number | null;
+          base_lucro: number | null;
+          custo_orcado: number | null;
+          custo_realizado: number | null;
+          pct_custo: number | null;
+          pct_fisico: number | null;
+          divergencia: number | null;
+          limite_divergencia: number | null;
+          alerta_divergencia: boolean | null;
+          receita_recebida: number | null;
+          a_receber_caixa: number | null;
+          a_receber_cliente: number | null;
+          entrada_prevista_ate_hoje: number | null;
+          saida_prevista_ate_hoje: number | null;
+          pct_previsto_ate_hoje: number | null;
+          atraso_cronograma: number | null;
+          limite_atraso: number | null;
+          alerta_atraso: boolean | null;
+          resultado_projetado: number | null;
+        };
+        Relationships: [];
+      };
       vw_obra_medicao_resumo: {
         Row: {
           workspace_id: string | null;
@@ -3508,6 +3536,18 @@ export type Database = {
           qtd_atrasadas: number | null;
           valor_atrasado: number | null;
           proximo_vencimento: string | null;
+        };
+        Relationships: [];
+      };
+      vw_obra_pendencias_cadastro: {
+        Row: {
+          workspace_id: string | null;
+          obra_id: string | null;
+          cliente: string | null;
+          etapa: string | null;
+          pausada: boolean | null;
+          faltando: (string)[] | null;
+          qtd_pendencias: number | null;
         };
         Relationships: [];
       };
@@ -3571,6 +3611,8 @@ export type Database = {
       fn_definir_inicio_obra: { Args: { p_data: string; p_obra: string }; Returns: Json };
       fn_docs_faltantes: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
       fn_docs_situacao: { Args: { p_etapa_alvo?: string; p_lead?: string; p_obra?: string }; Returns: Json };
+      fn_dre: { Args: { p_fim: string; p_ini: string; p_obra?: string; p_regime?: string }; Returns: Json };
+      fn_dre_avisos: { Args: { p_fim: string; p_ini: string; p_obra?: string; p_regime?: string }; Returns: Json };
       fn_encerrar_lead: { Args: { p_detalhe?: string; p_em?: string; p_lead: string; p_lembrar_meses?: number; p_motivo: number; p_tipo: string }; Returns: Json };
       fn_encerrar_obra: { Args: { p_detalhe?: string; p_em?: string; p_lembrar_meses?: number; p_motivo: number; p_obra: string; p_tipo: string }; Returns: Json };
       fn_excluir_lancamento: { Args: { p_escopo?: string; p_id: string }; Returns: Json };

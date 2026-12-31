@@ -312,11 +312,21 @@ function AbaCronogramaFisicoFinanceiro({ obra, onSave }: {
     () => obra.composicao_custos ?? ITENS_COMPOSICAO_PADRAO
   );
   const [saving, setSaving] = useState(false);
+  const [novoItem, setNovoItem] = useState("");
 
   const somaIncidencia = composicao.reduce((s, c) => s + (c.incidenciaPct || 0), 0);
 
   const setItemPct = (idx: number, v: number) => {
     setComposicao((prev) => prev.map((c, i) => (i === idx ? { ...c, incidenciaPct: v } : c)));
+  };
+
+  // Inclui um item (0%) só na tela; grava ao clicar em "Salvar composição". A composição já salva não muda sozinha.
+  const adicionarItem = () => {
+    const nome = novoItem.trim();
+    if (!nome) { toast.error("Informe o nome do item."); return; }
+    if (composicao.some((c) => c.item.trim().toLowerCase() === nome.toLowerCase())) { toast.error("Já existe um item com esse nome."); return; }
+    setComposicao((prev) => [...prev, { item: nome, incidenciaPct: 0 }]);
+    setNovoItem("");
   };
 
   // Só a composição: o cronograma tem o seu próprio Salvar (o banco recusa soma diferente de 100%)
@@ -380,9 +390,17 @@ function AbaCronogramaFisicoFinanceiro({ obra, onSave }: {
             </tbody>
           </table>
         </div>
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <div className="flex-1 min-w-[200px]">
+            <label className="field-label">Novo item</label>
+            <input value={novoItem} onChange={(e) => setNovoItem(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionarItem(); } }}
+              className="input-base" placeholder="Nome do item" />
+          </div>
+          <Button variant="secondary" size="sm" onClick={adicionarItem}>+ Adicionar item</Button>
           <Button variant="primary" size="sm" onClick={handleSalvarComposicao} loading={saving}>Salvar composição</Button>
         </div>
+        <p className="text-[10px] text-slate-400 mt-1">O item novo entra com 0%; ajuste as incidências para fechar 100% e clique em Salvar composição.</p>
       </div>
     </div>
   );

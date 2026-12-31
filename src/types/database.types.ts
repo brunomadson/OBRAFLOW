@@ -3458,6 +3458,8 @@ export type Database = {
           lucro_fim: number | null;
           venda_falta_preencher: (string)[] | null;
           data_assinatura_invalida: boolean | null;
+          saldo_final_caixa: number | null;
+          lote_recuperado_na_grade: number | null;
         };
         Relationships: [];
       };

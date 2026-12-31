@@ -225,11 +225,11 @@ begin
   if n <> 6 then raise exception 'FALHOU T8: 5 meses + 1 de atraso = 6 linhas (deu %)', n; end if;
   relato := relato || 'T8 ok; ';
 
-  -- T9: lote da Concretize (SIM): base volta a ser a venda inteira e o terreno entra na assinatura
+  -- T9: lote da Concretize (SIM): o lucro continua sendo só da construção (venda − lote), mas o terreno entra no caixa
   update public.obras set lote_da_concretize = true where id = o4;
   select * into x from public.vw_obra_cronograma_resumo where obra_id = o4;
-  if x.base_lucro <> 162000 or x.lucro_previsto <> 32400 or x.custo_maximo <> 129600 or x.entrada_terreno <> 32000 then
-    raise exception 'FALHOU T9: lote SIM: base 162.000, lucro 32.400, custo máximo 129.600, entrada do terreno 32.000 (deu % / % / % / %)',
+  if x.base_lucro <> 122000 or x.lucro_previsto <> 24400 or x.custo_maximo <> 97600 or x.entrada_terreno <> 32000 then
+    raise exception 'FALHOU T9: lote SIM: base 122.000 (venda − lote), lucro 24.400, custo máximo 97.600, entrada do terreno 32.000 (deu % / % / % / %)',
       x.base_lucro, x.lucro_previsto, x.custo_maximo, x.entrada_terreno;
   end if;
   select * into x from public.vw_obra_cronograma_calc where obra_id = o4 and mes_idx = 0;
@@ -237,9 +237,15 @@ begin
     raise exception 'FALHOU T9: a entrada do terreno (32.000) deveria cair no mês 0 = mai/26 (mês da assinatura)';
   end if;
   select * into x from public.vw_obra_cronograma_resumo where obra_id = o4;
-  if x.capital_giro <> 0 or x.mes_apertado_idx <> 1 or abs(x.lucro_fim - 32374.1) > 1 then
-    raise exception 'FALHOU T9: capital de giro 0 (o terreno cobre o 1º mês), mês mais apertado 1 e lucro no fim ~32.374 (deu % / % / %)',
-      x.capital_giro, x.mes_apertado_idx, x.lucro_fim;
+  -- saldo final de caixa (com o terreno) e lucro da obra (sem o terreno) são números diferentes
+  if x.capital_giro <> 0 or x.mes_apertado_idx <> 1 or abs(x.saldo_final_caixa - 64380.5) > 1
+     or abs(x.lucro_fim - 32380.5) > 1 or x.lote_recuperado_na_grade <> 32000 then
+    raise exception 'FALHOU T9: capital de giro 0, mês mais apertado 1, saldo final de caixa ~64.380 e lucro da obra ~32.380 (sem o terreno de 32.000) (deu % / % / % / % / %)',
+      x.capital_giro, x.mes_apertado_idx, x.saldo_final_caixa, x.lucro_fim, x.lote_recuperado_na_grade;
+  end if;
+  select * into x from public.vw_obra_cronograma_calc where obra_id = o4 and mes_idx = 2;
+  if abs(x.saida_obra_prevista - 19523.9) > 0.05 or x.saldo_mes <= 0 then
+    raise exception 'FALHOU T9: com a base correta a saída da obra é ~19.524/mês e o saldo do mês 2 fica positivo (deu saída % / saldo %)', x.saida_obra_prevista, x.saldo_mes;
   end if;
   update public.obras set lote_da_concretize = false where id = o4;
   relato := relato || 'T9 ok; ';
@@ -321,7 +327,7 @@ begin
       x.base_lucro, x.repasse_dono_lote, x.diferenca_venda;
   end if;
   if abs(x.capital_giro - 20804.16) > 1 or x.mes_apertado_idx <> 1 or x.mes_apertado_ref is distinct from date '2026-06-01'
-     or abs(x.lucro_fim - 25979.2) > 1 then
+     or abs(x.lucro_fim - 25979.2) > 1 or abs(x.saldo_final_caixa - x.lucro_fim) > 0.005 or x.lote_recuperado_na_grade <> 0 then
     raise exception 'FALHOU T13: capital de giro ~20.804 em jun/26 e lucro no fim ~25.979 (deu % / mês % / %)', x.capital_giro, x.mes_apertado_idx, x.lucro_fim;
   end if;
   select * into x from public.vw_obra_cronograma_calc where obra_id = o5 and mes_idx = 0;
@@ -366,19 +372,27 @@ begin
   end if;
   relato := relato || 'T14 ok; ';
 
-  -- T15: lote da Concretize (SIM): base = venda inteira; terreno entra na assinatura; sem repasse ao dono
+  -- T15: lote da Concretize (SIM): lucro só da construção (venda − lote = 130.000); terreno entra na assinatura; sem repasse
   update public.obras set lote_da_concretize = true where id = o5;
   select * into x from public.vw_obra_cronograma_resumo where obra_id = o5;
-  if x.base_lucro <> 170000 or x.lucro_previsto <> 34000 or x.custo_maximo <> 136000 or x.repasse_dono_lote is not null
-     or x.entrada_terreno <> 32000 or x.lote_pago_nao_informado is not false then
-    raise exception 'FALHOU T15: lote SIM: base 170.000, lucro 34.000, custo máximo 136.000, terreno 32.000 na assinatura, sem repasse (deu base % / terreno %)', x.base_lucro, x.entrada_terreno;
+  if x.base_lucro <> 130000 or x.lucro_previsto <> 26000 or x.custo_maximo <> 104000 or abs(x.custo_orcado - 104020.8) > 0.05
+     or x.repasse_dono_lote is not null or x.entrada_terreno <> 32000 or x.lote_pago_nao_informado is not false then
+    raise exception 'FALHOU T15: lote SIM: base 130.000, lucro 26.000, custo máximo 104.000, terreno 32.000 na assinatura, sem repasse (deu base % / terreno %)', x.base_lucro, x.entrada_terreno;
   end if;
-  if x.capital_giro <> 0 or x.mes_apertado_idx <> 5 or abs(x.lucro_fim - 33972.8) > 1 then
-    raise exception 'FALHOU T15: capital de giro 0, mês mais apertado 5 (out/26) e lucro no fim ~33.973 (deu % / mês % / %)', x.capital_giro, x.mes_apertado_idx, x.lucro_fim;
+  -- o mesmo lucro do lote de terceiro (25.979); o saldo final de caixa é maior porque inclui os 40.000 do lote
+  if x.capital_giro <> 0 or x.mes_apertado_idx <> 1 or abs(x.lucro_fim - 25979.2) > 1
+     or abs(x.saldo_final_caixa - 65979.2) > 1 or x.lote_recuperado_na_grade <> 40000 then
+    raise exception 'FALHOU T15: capital de giro 0, mês mais apertado 1, lucro da obra ~25.979 e saldo final de caixa ~65.979 (deu % / mês % / lucro % / saldo %)',
+      x.capital_giro, x.mes_apertado_idx, x.lucro_fim, x.saldo_final_caixa;
+  end if;
+  -- a saída da obra volta a 20.804/mês (menor que a entrada da Caixa de 26.000): saldo do mês positivo do mês 2 em diante
+  if exists (select 1 from public.vw_obra_cronograma_calc where obra_id = o5 and mes_idx between 2 and 5
+                and (abs(saida_obra_prevista - 20804.16) > 0.05 or saldo_mes <= 0)) then
+    raise exception 'FALHOU T15: de jul a out a saída da obra é 20.804/mês e o saldo do mês é positivo';
   end if;
   select * into x from public.vw_obra_cronograma_calc where obra_id = o5 and mes_idx = 0;
   if x.entrada_terreno_prevista <> 32000 or x.entrada_cliente_prevista <> 8000 or x.entrada_prevista <> 40000 then
-    raise exception 'FALHOU T15: em mai/26 entram 32.000 do terreno + 8.000 do cliente = 40.000';
+    raise exception 'FALHOU T15: em mai/26 entram 32.000 do terreno + 8.000 do cliente = 40.000 (no caixa, fora do lucro da obra)';
   end if;
   relato := relato || 'T15 ok; ';
 
